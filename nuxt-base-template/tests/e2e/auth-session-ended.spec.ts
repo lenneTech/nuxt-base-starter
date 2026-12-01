@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 
 import type { Features } from './helpers/auth-backend';
 
@@ -82,6 +82,40 @@ async function protectedRequestStatus(page: Page, userId: string): Promise<null 
   }
 }
 
+/**
+ * Counts the page's requests to the API (direct, or through the app's `/api` proxy) that are still on their way.
+ * `settled()` resolves once none has been in flight for half a second.
+ *
+ * The layout runs `validateSession()` right after the first render (`app/layouts/default.vue`). When the test's
+ * sign-out overtakes that `get-session`, its answer says "no session", and against an API without JWT the app signs
+ * the visitor out before the reload this test is about: the reload then goes to the login instead of staying on
+ * `/app`. Measured 2026-12-01 against an API without JWT: holding the page's `get-session` until after the sign-out,
+ * or answering it 2 s late, failed the reload step every time; with this wait, the 2 s late answer passed. An API
+ * with JWT keeps the user either way. `networkidle` does not cover it: it fires once per navigation and can come
+ * before those requests start. Found by ng-base-starter, whose spec failed this way 1 in 3 runs in the full suite.
+ */
+function trackApiRequests(page: Page): { settled: () => Promise<void> } {
+  const pending = new Set<Request>();
+  let changedAt = Date.now();
+  const isApi = (url: string): boolean => url.startsWith(API_BASE) || url.startsWith(`${FRONTEND_BASE}/api/`);
+  const done = (request: Request): void => {
+    if (pending.delete(request)) {
+      changedAt = Date.now();
+    }
+  };
+  page.on('request', (request) => {
+    if (isApi(request.url())) {
+      pending.add(request);
+      changedAt = Date.now();
+    }
+  });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return {
+    settled: () => expect.poll(() => pending.size === 0 && Date.now() - changedAt >= 500, { message: 'the page still has API requests on their way', timeout: 10_000 }).toBe(true),
+  };
+}
+
 let features: Features = { ...DEFAULT_FEATURES };
 
 test.beforeAll(async ({ request }) => {
@@ -104,8 +138,11 @@ test.describe('A session the API ended', () => {
 
     await resetTestData(user.email);
     await registerUser(page, user, features);
+    const apiRequests = trackApiRequests(page);
     await gotoAndWaitForHydration(page, '/app');
     await expect(page.getByLabel('Abmelden', { exact: true }).first()).toBeVisible();
+    // The app's own session check after the first render has to be answered before the API ends the session.
+    await apiRequests.settled();
 
     const session = (await (await page.request.get(`${API_BASE}/iam/get-session`)).json()) as { user?: { id?: string } } | null;
     const userId = session?.user?.id;
