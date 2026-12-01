@@ -434,11 +434,14 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     expect(secret, 'TOTP secret should be extractable from URI').not.toBeNull();
     totpSecret = secret;
 
-    // Wait for QR code SVG to render
-    await page.locator('.bg-white svg').waitFor({ state: 'visible', timeout: 10000 });
+    // The QR code has a name for screen readers, and its key stands under it as text
+    await expect(page.getByRole('img', { name: 'QR-Code für die Authenticator-App' })).toBeVisible({ timeout: 10000 });
+    // Within its paragraph: under `nuxt dev` the devtools overlay brings a `<code>` of its own.
+    const shownKey = ((await page.getByText('Scannen nicht möglich?').locator('code').textContent()) ?? '').replace(/\s+/g, '').toUpperCase();
+    expect(shownKey, 'the key shown as text should be the secret of the QR code').toBe(secret);
 
-    // Generate and enter TOTP code
-    const totpCode = generateTOTP(secret!);
+    // Enrol with the key as shown, as somebody does who cannot scan the QR code
+    const totpCode = generateTOTP(shownKey);
     await fillInput(page, 'input[placeholder="000000"]', totpCode);
     await page.getByRole('button', { name: 'Verifizieren' }).click();
 

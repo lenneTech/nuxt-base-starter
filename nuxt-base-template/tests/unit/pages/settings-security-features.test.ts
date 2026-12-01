@@ -14,6 +14,12 @@
  * The provider-only case cannot run against a real API in E2E: nobody can sign in there without a real
  * provider round trip. The page with both factors on is walked by `tests/e2e/auth-comprehensive.spec.ts`.
  *
+ * It also pins that the 2FA setup works without scanning: the QR code has a name for screen readers, and
+ * the key stands under it as text (`app/utils/two-factor-setup.ts`), for whoever cannot scan it. Step 4 of
+ * `tests/e2e/auth-lifecycle.spec.ts` checks the same against a real API. And it pins that "Abbrechen" in
+ * the "2FA deaktivieren" form forgets the typed password, which is the check that the account holder is
+ * the one disabling 2FA.
+ *
  * HOW
  *
  * There is no Nuxt environment in this suite, so the auto-imports the page relies on are provided as
@@ -25,6 +31,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, defineComponent, h, nextTick, onMounted, reactive, ref, Suspense, type Component } from 'vue';
 
 import SecurityPage from '~/pages/app/settings/security.vue';
+import { totpSecretOf } from '~/utils/two-factor-setup';
+
+/** The shape of Better Auth's `totpURI`, with the key every test reads back. */
+const TOTP_URI = 'otpauth://totp/Starter:user%40test.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Starter';
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) {
@@ -33,9 +43,11 @@ async function settle(): Promise<void> {
   }
 }
 
-async function mountPage(features: Record<string, unknown>) {
+async function mountPage(features: Record<string, unknown>, enableAnswer: unknown = { data: null, error: null }, { twoFactorEnabled = false } = {}) {
   const errors: unknown[] = [];
   const listUserPasskeys = vi.fn(async () => ({ data: [], error: null }));
+  const enable = vi.fn(async () => enableAnswer);
+  const submits: Array<(data: Record<string, string>) => void> = [];
 
   vi.stubGlobal('ref', ref);
   vi.stubGlobal('reactive', reactive);
@@ -47,12 +59,13 @@ async function mountPage(features: Record<string, unknown>) {
   vi.stubGlobal('useLtAuth', () => ({
     features: ref(features),
     fetchFeatures: vi.fn(async () => {}),
-    is2FAEnabled: computed(() => false),
+    is2FAEnabled: computed(() => twoFactorEnabled),
     registerPasskey: vi.fn(),
     setUser: vi.fn(),
     user: ref({ email: 'user@test.com', emailVerified: true, name: 'User' }),
   }));
-  vi.stubGlobal('useLtAuthClient', () => ({ passkey: { deletePasskey: vi.fn(), listUserPasskeys }, twoFactor: {} }));
+  vi.stubGlobal('useLtAuthClient', () => ({ passkey: { deletePasskey: vi.fn(), listUserPasskeys }, twoFactor: { enable } }));
+  vi.stubGlobal('totpSecretOf', totpSecretOf);
 
   const passthrough = (tag: string) =>
     defineComponent({
@@ -64,11 +77,30 @@ async function mountPage(features: Record<string, unknown>) {
   const suspended = defineComponent({ render: () => h(Suspense, null, { default: () => h(SecurityPage as Component) }) });
   const app = createApp(suspended);
   app.component('UCard', passthrough('section'));
-  app.component('UForm', passthrough('form'));
+  app.component(
+    'UForm',
+    defineComponent({
+      emits: ['submit'],
+      setup(_, { emit, slots }) {
+        submits.push((data) => emit('submit', { data }));
+        return () => h('form', slots.default?.());
+      },
+    }),
+  );
   app.component('UFormField', passthrough('div'));
   app.component('UBadge', passthrough('span'));
   app.component('UButton', passthrough('button'));
-  app.component('UInput', defineComponent({ render: () => h('input') }));
+  app.component(
+    'UInput',
+    defineComponent({
+      emits: ['update:modelValue'],
+      props: { modelValue: { default: '', type: String } },
+      setup:
+        (props, { emit }) =>
+        () =>
+          h('input', { onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value), value: props.modelValue }),
+    }),
+  );
   app.component('UIcon', defineComponent({ render: () => null }));
   app.component(
     'UAlert',
@@ -86,9 +118,18 @@ async function mountPage(features: Record<string, unknown>) {
   const headings = (): string[] => [...root.querySelectorAll('h2')].map((el) => el.textContent?.trim() ?? '');
   return {
     alert: () => root.querySelector('[data-alert]')?.textContent ?? null,
+    button: (label: string) => [...root.querySelectorAll('button')].find((el) => el.textContent?.trim() === label),
+    enable,
+    /** Submits the form mounted last, as UForm does after its schema passed. */
+    submit: async (data: Record<string, string>) => {
+      submits.at(-1)!(data);
+      await settle();
+    },
     errors,
     headings,
     listUserPasskeys,
+    root,
+    settle,
     text: () => root.textContent ?? '',
     unmount: () => app.unmount(),
   };
@@ -153,6 +194,64 @@ describe('security settings follow /iam/features', () => {
 
     expect(page.headings()).toEqual(['Kontoinformationen']);
     expect(page.alert()).toContain('Zwei-Faktor-Authentifizierung und Passkeys sind für diese Anwendung nicht eingerichtet.');
+    page.unmount();
+  });
+});
+
+describe('the 2FA setup works without scanning the QR code', () => {
+  const enabled = { data: { backupCodes: ['abc-123'], method: 'totp', totpURI: TOTP_URI }, error: null };
+
+  it('names the QR code for screen readers and shows its key as text', async () => {
+    const page = await mountPage({ twoFactor: true }, enabled);
+
+    expect(page.root.querySelector('code')).toBeNull();
+    await page.submit({ password: 'Passwort123!' });
+
+    expect(page.enable).toHaveBeenCalledWith({ password: 'Passwort123!' });
+    const qr = page.root.querySelector('[role="img"]');
+    expect(qr?.getAttribute('aria-label')).toBe('QR-Code für die Authenticator-App');
+    expect(qr?.querySelector('svg')).not.toBeNull();
+    expect(page.text()).toContain('Scannen nicht möglich?');
+    expect(page.root.querySelector('code')?.textContent).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
+    expect(page.errors).toEqual([]);
+    page.unmount();
+  });
+
+  it('takes the key away with the QR code when the setup is cancelled', async () => {
+    const page = await mountPage({ twoFactor: true }, enabled);
+    await page.submit({ password: 'Passwort123!' });
+    expect(page.root.querySelector('code')).not.toBeNull();
+
+    page.button('Abbrechen')!.click();
+    await page.settle();
+
+    expect(page.root.querySelector('[role="img"]')).toBeNull();
+    expect(page.root.querySelector('code')).toBeNull();
+    expect(page.text()).not.toContain('Scannen nicht möglich?');
+    page.unmount();
+  });
+});
+
+describe('the 2FA disable form', () => {
+  it('forgets the typed password when it is cancelled', async () => {
+    // The password is the check that whoever disables 2FA is the account holder. Kept after "Abbrechen", it
+    // would be filled in for the next person at the open session, who could then disable 2FA without knowing it.
+    const page = await mountPage({ twoFactor: true }, undefined, { twoFactorEnabled: true });
+
+    page.button('2FA deaktivieren')!.click();
+    await page.settle();
+    const typed = page.root.querySelector('input')!;
+    typed.value = 'Passwort123!';
+    typed.dispatchEvent(new Event('input'));
+    await page.settle();
+
+    page.button('Abbrechen')!.click();
+    await page.settle();
+    page.button('2FA deaktivieren')!.click();
+    await page.settle();
+
+    expect(page.root.querySelector('input')!.value).toBe('');
+    expect(page.errors).toEqual([]);
     page.unmount();
   });
 });

@@ -53,6 +53,8 @@ const providersOnly = computed<boolean>(() => features.value.emailAndPassword ==
 const loading = ref<boolean>(false);
 const totpUri = ref<string>('');
 const qrCodeSvg = ref<string>('');
+/** The key of the QR code as text, for whoever cannot scan it (`app/utils/two-factor-setup.ts`). */
+const totpSecret = computed<string>(() => totpSecretOf(totpUri.value));
 const backupCodes = ref<string[]>([]);
 const showTotpSetup = ref<boolean>(false);
 const show2FADisable = ref<boolean>(false);
@@ -183,11 +185,20 @@ async function disable2FA(payload: FormSubmitEvent<PasswordSchema>): Promise<voi
       title: 'Erfolg',
     });
 
-    show2FADisable.value = false;
-    disable2FAForm.password = '';
+    closeDisable2FA();
   } finally {
     loading.value = false;
   }
+}
+
+/**
+ * Closes the "2FA deaktivieren" form and forgets the typed password, after success and on "Abbrechen" alike.
+ * The password is the check that the account holder is the one disabling 2FA: kept, it would be filled in for
+ * whoever opens the form next at this session.
+ */
+function closeDisable2FA(): void {
+  show2FADisable.value = false;
+  disable2FAForm.password = '';
 }
 
 async function enable2FA(payload: FormSubmitEvent<PasswordSchema>): Promise<void> {
@@ -370,8 +381,13 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
 
             <div class="flex justify-center">
               <!-- eslint-disable-next-line vue/no-v-html -->
-              <div v-if="qrCodeSvg" class="rounded-lg bg-white p-2" v-html="qrCodeSvg" />
+              <div v-if="qrCodeSvg" class="rounded-lg bg-white p-2" role="img" aria-label="QR-Code für die Authenticator-App" v-html="qrCodeSvg" />
             </div>
+
+            <p v-if="totpSecret" class="text-center text-sm text-muted">
+              Scannen nicht möglich? Gib diesen Schlüssel in deiner App ein:
+              <code class="mt-1 block font-mono text-base text-highlighted select-all">{{ totpSecret }}</code>
+            </p>
 
             <UForm :schema="totpSchema" :state="totpForm" class="space-y-4" @submit="verifyTotp">
               <UFormField label="Verifizierungscode" name="code">
@@ -409,17 +425,7 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
             </UFormField>
             <div class="flex gap-2">
               <UButton type="submit" color="error" :loading="loading"> 2FA deaktivieren </UButton>
-              <UButton
-                variant="outline"
-                color="neutral"
-                @click="
-                  () => {
-                    show2FADisable = false;
-                  }
-                "
-              >
-                Abbrechen
-              </UButton>
+              <UButton variant="outline" color="neutral" @click="closeDisable2FA"> Abbrechen </UButton>
             </div>
           </UForm>
         </template>
