@@ -180,6 +180,12 @@ onlyBuiltDependencies:
 # fresh resolve per entry: no change, with the same result as on 2026-11-26. bug.lt 1.6.10,
 # json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20, archiver 8.0.0 and reka-ui 2.11.0 are
 # still the newest releases. Five entries.
+# Re-run 2026-12-01 (maintenance after starter 4.0.8, nuxt 4.7.0, vite 8.4.0, pnpm 11.29.0), same method
+# plus one fresh resolve per entry: no change, with the same result as on 2026-11-26. Every target is the
+# newest in its major past the release-age gate (minimatch 11.0.10, published 2026-11-30 19:39 UTC, is
+# still inside it). bug.lt 1.6.10, json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and
+# archiver 8.0.0 are still the newest releases with the same pins. reka-ui 2.12.0 (2026-11-27) contains
+# unovue/reka-ui#3050, but @nuxt/ui 4.13.1 still pins 2.11.0, so the patch below stays in use. Five entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
