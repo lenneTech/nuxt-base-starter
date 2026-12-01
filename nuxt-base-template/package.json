@@ -56,14 +56,14 @@
     "fix": "pnpm run lint:fix && pnpm run format"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.19",
+    "@better-auth/passkey": "1.7.29",
     "@lenne.tech/bug.lt": "1.6.10",
     "@lenne.tech/nuxt-extensions": "4.0.8",
     "@nuxt/ui": "4.13.1",
     "@pinia/nuxt": "1.0.3",
     "@plausible-analytics/tracker": "0.4.7",
     "@vueuse/nuxt": "14.4.0",
-    "better-auth": "1.7.19",
+    "better-auth": "1.7.29",
     "pinia": "4.1.0",
     "qrcode": "1.5.4",
     "tus-js-client": "4.3.1",
