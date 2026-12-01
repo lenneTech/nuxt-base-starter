@@ -413,15 +413,18 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     const enableButton = page.getByRole('button', { name: '2FA aktivieren' });
     await enableButton.waitFor({ state: 'visible', timeout: 10000 });
 
-    // Fill password
+    // Submit the empty field with Enter first, so the form shows its error the way a hurried user meets it
     const passwordInput = page.locator('input[type="password"]');
     await passwordInput.click();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Passwort ist erforderlich')).toBeVisible({ timeout: 10000 });
     await page.keyboard.type(testUser.password, { delay: 5 });
 
     // Intercept the 2FA enable response to extract TOTP URI
-    const responsePromise = page.waitForResponse((resp) => resp.url().includes('/two-factor/enable') && resp.status() === 200);
+    const responsePromise = page.waitForResponse((resp) => resp.url().includes('/two-factor/enable') && resp.status() === 200, { timeout: 10000 });
 
-    // Click enable button
+    // ONE click has to start the setup. With validation on blur, the blur of this mousedown removed the error line,
+    // the button moved up before mouseup, and the click landed beside it (app/app.vue, `validateOn`).
     await enableButton.click();
 
     // Extract TOTP secret from API response

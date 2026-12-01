@@ -11,6 +11,18 @@ const appConfig: ReturnType<typeof useAppConfig> = useAppConfig();
 const siteConfig = useSiteConfig();
 
 // ============================================================================
+// Form defaults
+// ============================================================================
+// Every UForm (also the one inside UAuthForm) validates on input only: an error appears on submit and,
+// once the user has left the field, goes while they type. Nuxt UI's default also validates on `blur`
+// and `change`. Then an error shown by Enter on an empty field stayed while the user typed (input
+// validation waits for a first blur), and the mousedown on the submit button blurred the field: the
+// error line went, the button moved up before mouseup, and the click landed beside it. The first click
+// did nothing (measured 2026-12-01 on /app/settings/security; step 4 of auth-lifecycle.spec.ts).
+// A form that wants feedback on blur after all sets `validate-on` itself, which wins over this default.
+const themeDefaults = { form: { validateOn: ['input' as const] } };
+
+// ============================================================================
 // Head
 // ============================================================================
 // nuxt-seo-utils appends the site name to every title — including the default
@@ -27,10 +39,13 @@ useHead({
   <!-- `locale`: Nuxt UI's own texts ("Schließen", "Passwort anzeigen", empty
        states) in German like the rest of the UI. Without it they are English,
        and a screen reader announces German pages with English control names. -->
-  <UApp :locale="de" :toaster="appConfig.toaster">
-    <NuxtLoadingIndicator color="var(--ui-primary)" :height="2" />
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
-  </UApp>
+  <!-- UTheme outside UApp, so the forms in overlays (useOverlay renders them inside UApp) get the defaults too. -->
+  <UTheme :props="themeDefaults">
+    <UApp :locale="de" :toaster="appConfig.toaster">
+      <NuxtLoadingIndicator color="var(--ui-primary)" :height="2" />
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </UApp>
+  </UTheme>
 </template>

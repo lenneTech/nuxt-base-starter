@@ -280,18 +280,19 @@ the rule.
 
 ## Standards
 
-| Rule             | Value                                                              |
-| ---------------- | ------------------------------------------------------------------ |
-| UI Labels        | German (`Speichern`, `Abbrechen`)                                  |
-| Code/Comments    | English                                                            |
-| Styling          | TailwindCSS only, no `<style>` blocks                              |
-| Colors           | Semantic only (`primary`, `error`, `success`)                      |
-| Types            | Explicit, no implicit `any`                                        |
-| Backend Types    | Generated only (`types.gen.ts`) — never manual interfaces for DTOs |
-| Forms            | Valibot (not Zod)                                                  |
-| Modals           | `useOverlay()` (programmatic)                                      |
-| Auth             | `useLtAuth()` from `@lenne.tech/nuxt-extensions`                   |
-| Protected Routes | `middleware: 'auth'` in page `definePageMeta`                      |
+| Rule             | Value                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI Labels        | German (`Speichern`, `Abbrechen`)                                                                                                                                                                                     |
+| Code/Comments    | English                                                                                                                                                                                                               |
+| Styling          | TailwindCSS only, no `<style>` blocks                                                                                                                                                                                 |
+| Colors           | Semantic only (`primary`, `error`, `success`)                                                                                                                                                                         |
+| Types            | Explicit, no implicit `any`                                                                                                                                                                                           |
+| Backend Types    | Generated only (`types.gen.ts`) — never manual interfaces for DTOs                                                                                                                                                    |
+| Forms            | Valibot (not Zod)                                                                                                                                                                                                     |
+| Form validation  | On input only, a default for every `UForm` from `UTheme` in `app/app.vue`: on blur the vanishing error line moved the button and swallowed the first click. A form that wants blur feedback sets `validate-on` itself |
+| Modals           | `useOverlay()` (programmatic)                                                                                                                                                                                         |
+| Auth             | `useLtAuth()` from `@lenne.tech/nuxt-extensions`                                                                                                                                                                      |
+| Protected Routes | `middleware: 'auth'` in page `definePageMeta`                                                                                                                                                                         |
 
 ## AI Module (since v2.8.0)
 
