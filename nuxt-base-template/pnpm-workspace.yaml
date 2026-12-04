@@ -195,6 +195,15 @@ onlyBuiltDependencies:
 # @hey-api/shared 0.5.0, json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0
 # are still the newest releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Six
 # entries.
+# Re-run 2026-12-05 (maintenance after starter 4.0.10, nuxt 4.7.1, pnpm 11.29.0), same method plus one
+# fresh resolve per entry: no entry removed. Each of the seven entries reopens its own advisory on its own
+# (cross-spawn critical and two highs, zod high, tar 18 high and 1 moderate, @nuxt/ui, three js-yaml highs,
+# postcss-selector-parser, minimatch); the resolve without any override reports 30 advisories and brings
+# unhead 2.1.19 back next to 3.5.5. No entry holds a package below the unrestricted resolve, and every
+# target is the newest in its major past the release-age gate. tar raised to 8.1.2 and the cross-spawn key
+# re-derived to `<7.1.1` (see the entries). @hey-api/shared 0.5.0, bug.lt 1.6.10, node-pre-gyp 2.0.3,
+# json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
+# releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Seven entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -217,10 +226,15 @@ overrides:
   # @hey-api/shared, as the zod entry below is to bug.lt. An older lockfile also needs
   # `pnpm update cross-spawn --depth Infinity` (migration-guides/4.0.9-cross-spawn-override.md). Same major and the same exports (a function with `spawn`
   # and `sync`; @hey-api/shared imports `sync` only), measured on both versions. 7.1.2 is the
-  # newest 7.x and past the release-age gate (2026-11-29). Drop once @hey-api/shared requests
-  # >=7.1.0 itself; the `@<7.1.0` on the child makes the entry inert then, and
-  # `check-overrides.mjs` reports it. Verified 2026-12-01.
-  '@hey-api/shared>cross-spawn@<7.1.0': 7.1.2
+  # newest 7.x and past the release-age gate (2026-11-29). Verified 2026-12-01.
+  # Key re-derived `<7.1.0` -> `<7.1.1` on 2026-12-05 (target unchanged). Two more advisories on the
+  # same Windows quoting were published on 2026-12-04: GHSA-m6qr-m48x-3xhh (high, >=7.0.4 <7.1.0) and
+  # GHSA-w3gc-668g-rf8f (high, >=7.0.0 <7.1.1, first patched 7.1.1). 7.1.2 is outside all three. The old
+  # key would have gone inert for a @hey-api/shared that requests 7.1.0, which GHSA-w3gc still covers. A
+  # fresh resolve without this entry gives 7.0.6 with all three. Drop once @hey-api/shared requests
+  # >=7.1.1 itself; the `@<7.1.1` on the child makes the entry inert then, and `check-overrides.mjs`
+  # reports it.
+  '@hey-api/shared>cross-spawn@<7.1.1': 7.1.2
   # zod <4.6.6 (GHSA-mrhx-c7xc-m3w5, high, first patched 4.6.6); via @lenne.tech/bug.lt, whose
   # newest release (1.6.9) hard-pins zod EXACTLY at 4.1.13, so no bump can fix it. Every other
   # zod consumer (better-auth, @nuxt/ui, the @nuxtjs/seo modules) already resolves 4.6.7 on its
@@ -241,10 +255,17 @@ overrides:
   # `package` commands only, which it loads lazily (`require('./' + command)`, lib/node-pre-gyp.js:71);
   # nft imports the main entry for `pre-binding.find` and never runs them, so tar is not even loaded.
   # A project that adds a native module whose install script runs `node-pre-gyp install` breaks with
-  # this override: scope it away from that package or drop it there. 8.0.4 is the newest tar past the
-  # release-age gate (2026-11-30). Drop once node-pre-gyp requests tar >=8.0.2 itself; the `@<8.0.2`
-  # on the child makes the entry inert then, and `check-overrides.mjs` reports it. Verified 2026-12-02.
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.0.4
+  # this override: scope it away from that package or drop it there. Drop once node-pre-gyp requests
+  # tar >=8.0.2 itself; the `@<8.0.2` on the child makes the entry inert then, and `check-overrides.mjs`
+  # reports it. Verified 2026-12-02.
+  # Target raised 8.0.4 -> 8.1.2 on 2026-12-05 (key unchanged): 8.1.2 (2026-12-03) is the newest tar 8
+  # and past the release-age gate. No advisory covers any 8.x from 8.0.2 on; 8.1 adds options (`bigint`
+  # for create, sparse entries skipped on extract) and keeps the CommonJS entry and the promise-only
+  # `create`/`extract`, so the measurement above holds (re-measured: node-pre-gyp's main entry loads no
+  # tar module, and 8.1.2's CommonJS entry exports `create` and `extract`). @mapbox/node-pre-gyp 2.0.3 is
+  # still the newest release and still requests tar ^7.4.0; a fresh resolve without this entry gives tar
+  # 7.5.24 with 19 advisories (18 high, 1 moderate).
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.2
   # @nuxt/ui UAuthForm/UForm SSR markup omits the form `method`, leaking credentials via
   # GET when submitted before hydration (GHSA-gj2h-2fpw-fhv9); via @lenne.tech/bug.lt,
   # which hard-pins @nuxt/ui@4.2.1. Target == the app's own @nuxt/ui version, so this
