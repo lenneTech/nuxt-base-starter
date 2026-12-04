@@ -104,6 +104,16 @@ export default defineNuxtConfig({
     output: {
       dir: process.env.NITRO_OUTPUT_DIR || '.output',
     },
+    // A bounded server cache. @nuxt/icon answers `/_nuxt_icon/<collection>.json?icons=…` publicly and caches
+    // every answer for a week (swr), keyed by the icon list in the URL. Without a mount here a production
+    // build keeps that cache in unstorage's in-memory store, which never evicts, so new icon combinations
+    // grow the heap until the process dies (measured on a production build, 18,000 requests with 42 KB
+    // answers: 719 MB and still growing without the bound, 282–320 MB with it). The LRU driver ships with
+    // unstorage. `nuxt dev` mounts its own file cache over it.
+    // tests/unit/nitro-cache-bound.test.ts
+    storage: {
+      cache: { driver: 'lru-cache', max: 500, maxSize: 32 * 1024 * 1024 },
+    },
   },
 
   compatibilityDate: '2025-01-15',
