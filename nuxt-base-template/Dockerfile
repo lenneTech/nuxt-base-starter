@@ -12,7 +12,7 @@ ARG APP_DIR=.
 # only makes it readable (Docker ignores it once a digest is given), so keep both in step on every
 # change. 24.22.3 is the November 2026 security release and contains the October one, among them
 # CVE-2026-111497 (Brotli decoder, on CISA's list of exploited vulnerabilities); the image pinned
-# before was Node 24.18.0. Guide: migration-guides/next-node-security-image.md in nuxt-base-starter.
+# before was Node 24.18.0. Guide: migration-guides/4.0.9-node-security-image.md in nuxt-base-starter.
 
 # Stage 1: Install dependencies
 FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps

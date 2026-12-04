@@ -186,6 +186,15 @@ onlyBuiltDependencies:
 # still inside it). bug.lt 1.6.10, json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and
 # archiver 8.0.0 are still the newest releases with the same pins. reka-ui 2.12.0 (2026-11-27) contains
 # unovue/reka-ui#3050, but @nuxt/ui 4.13.1 still pins 2.11.0, so the patch below stays in use. Five entries.
+# Re-run 2026-12-01, second run (starter 4.0.9 maintenance, nuxt 4.7.1, pnpm 11.29.0), same method plus one
+# fresh resolve per entry: no entry removed. Each of the six entries reopens its own advisory on its own
+# (cross-spawn critical, zod high, @nuxt/ui, three js-yaml highs, postcss-selector-parser, minimatch), the
+# resolve without any override reopens exactly those eight and brings unhead 2.1.19 back next to 3.5.4, no
+# entry holds a package below the unrestricted resolve, and every target is the newest in its major past
+# the release-age gate. readdir-glob's minimatch raised to 11.0.10 (see the entry). bug.lt 1.6.10,
+# @hey-api/shared 0.5.0, json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0
+# are still the newest releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Six
+# entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -206,7 +215,7 @@ overrides:
   # (0.5.0) pins cross-spawn EXACTLY at 7.0.6, so no bump can fix it. Every other consumer
   # (cross-env, execa) already resolves 7.1.2 in this lockfile, which is why the key is scoped to
   # @hey-api/shared, as the zod entry below is to bug.lt. An older lockfile also needs
-  # `pnpm update cross-spawn --depth Infinity` (migration-guides/next-cross-spawn-override.md). Same major and the same exports (a function with `spawn`
+  # `pnpm update cross-spawn --depth Infinity` (migration-guides/4.0.9-cross-spawn-override.md). Same major and the same exports (a function with `spawn`
   # and `sync`; @hey-api/shared imports `sync` only), measured on both versions. 7.1.2 is the
   # newest 7.x and past the release-age gate (2026-11-29). Drop once @hey-api/shared requests
   # >=7.1.0 itself; the `@<7.1.0` on the child makes the entry inert then, and
@@ -221,6 +230,21 @@ overrides:
   # newest zod. Drop once bug.lt requests >=4.6.6 itself; the `@<4.6.6` on the child makes the
   # entry inert then, and `check-overrides.mjs` reports it. Verified 2026-10-24.
   '@lenne.tech/bug.lt>zod@<4.6.6': 4.6.7
+  # tar <8.0.2 (18 advisories by 2026-12-02, 17 high, among them GHSA-7c32-79xj-j3jp and
+  # GHSA-25mm-r35j-6hgm; fixed only in 8.x, no 7.x backport). Via nitropack > @vercel/nft >
+  # @mapbox/node-pre-gyp 2.0.3, the newest release, which requests tar ^7.4.0, so no bump can fix it.
+  # Scoped to node-pre-gyp, the only tar consumer in the tree; the API side (nest-server-starter) has
+  # neither tar nor node-pre-gyp, so a hoisted copy in an lt fullstack monorepo reaches nothing else.
+  # CROSS-MAJOR, measured on both versions: tar 8 keeps the CommonJS entry and `create`/`extract`, but
+  # `create(opts, files, cb)` never calls the callback (it returns a Promise) and `extract(opts)`
+  # without a file returns no stream. node-pre-gyp makes exactly those calls, in its `install` and
+  # `package` commands only, which it loads lazily (`require('./' + command)`, lib/node-pre-gyp.js:71);
+  # nft imports the main entry for `pre-binding.find` and never runs them, so tar is not even loaded.
+  # A project that adds a native module whose install script runs `node-pre-gyp install` breaks with
+  # this override: scope it away from that package or drop it there. 8.0.4 is the newest tar past the
+  # release-age gate (2026-11-30). Drop once node-pre-gyp requests tar >=8.0.2 itself; the `@<8.0.2`
+  # on the child makes the entry inert then, and `check-overrides.mjs` reports it. Verified 2026-12-02.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.0.4
   # @nuxt/ui UAuthForm/UForm SSR markup omits the form `method`, leaking credentials via
   # GET when submitted before hydration (GHSA-gj2h-2fpw-fhv9); via @lenne.tech/bug.lt,
   # which hard-pins @nuxt/ui@4.2.1. Target == the app's own @nuxt/ui version, so this
@@ -319,7 +343,7 @@ overrides:
   # (nitropack 2.13.6 moved to archiver 8, which does not use archiver-utils, and readdir-glob
   # from 1.1.3 to 3.0.0), `rimraf>glob@<14.0.2` on 2026-11-09 (rimraf 6.1.4 requests ^14.0.3) and
   # `@vercel/nft>glob@<14.0.2` on 2026-11-15 (@vercel/nft 1.11.2, via nitropack ^1.11.0, requests
-  # ^14.0.6). The tree resolves exactly one glob, 14.0.6.
+  # ^14.0.6). The tree resolves exactly one glob, 14.0.7.
   #
   # Shape and behaviour, measured 2026-11-01. minimatch 11 still exports the `Minimatch` class
   # with `match()`, the only API readdir-glob uses; it dropped `makeRe()` and `Minimatch#regexp`,
@@ -358,11 +382,18 @@ overrides:
   # 11.0.9 (2026-11-16) is the newest 11.x and past the one-day release-age gate; no advisory covers
   # any 11.x. archiver 8.0.0 is still the newest release and still asks for readdir-glob ^3.0.0.
   #
+  # Target raised 11.0.9 -> 11.0.10 on 2026-12-01 (key unchanged), for the same reason again: glob 14.0.7
+  # requests ^11.0.5, which a fresh resolve satisfies with 11.0.10 since it passed the one-day release-age
+  # gate (published 2026-11-30 19:39 UTC). 11.0.10 is the newest 11.x. Three minimatch advisories published
+  # on 2026-12-01 reach into the 11.x line, GHSA-cf2h-pxjq-68xw (high, <=11.0.6), GHSA-hqmv-qgp3-jx75
+  # (>=11.0.3 <=11.0.7) and GHSA-c859-jr93-m5j4 (>=7.4.0 <=11.0.7, so readdir-glob's own 10.2.6 too); the
+  # target is outside all three, as 11.0.9 was, and the key still catches the 10.x copy they cover.
+  #
   # Drop this entry once readdir-glob's consumer requests the patched major: readdir-glob 4.0.0
   # (2026-11-09) requests ^11.0.1 itself, but archiver 8.0.0, its only consumer and still the
   # newest release, asks for ^3.0.0. The child range makes the entry inert once archiver moves to
   # readdir-glob 4, and `check-overrides.mjs` reports it.
-  'readdir-glob>minimatch@<11.0.1': 11.0.9
+  'readdir-glob>minimatch@<11.0.1': 11.0.10
 
 patchedDependencies:
   # reka-ui 2.10.0+ hides every toast from screen readers. ToastAnnounce wraps the
