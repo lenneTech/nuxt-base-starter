@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.0.9](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.8...v4.0.9) (2026-12-04)
+
+
+### Highlights for adopters
+
+* **`pnpm audit` is red in every project from the starter until two overrides are in.** Both packages come in through build tooling that no update fixes yet:
+  * tar below 8.0.2 (18 advisories on 2026-12-02, 17 of them high), fixed only in tar 8, via `@mapbox/node-pre-gyp`. The override is scoped to that path. See the [tar guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-tar-override.md).
+  * cross-spawn below 7.1.0 (GHSA-ghv9-86vm-4v8m, critical), via `@hey-api/shared`. See the [cross-spawn guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-cross-spawn-override.md).
+
+  With both applied, `pnpm audit` reports "No known vulnerabilities found".
+* **The app image runs Node 24.22.3.** The Dockerfile had pinned Node 24.18.0 since July 2026, without the October and November 2026 security releases, among them a Brotli decoder flaw on CISA's list of exploited vulnerabilities. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-node-security-image.md).
+* **The server cache has an upper bound.** Without it, anybody could fill the app server's memory with unique `/_nuxt_icon` requests until it crashed: 719 MB after 18,000 requests and still growing. One `nitro.storage` block in `nuxt.config.ts`. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-bounded-server-cache.md).
+* **nuxt-extensions 4.0.9.** A session check or a JWT that arrives after a sign-out no longer signs the user back in, and nest-server's multi-tenancy gets an opt-in tenant context (`ltExtensions.tenant`). Nothing to migrate: `"@lenne.tech/nuxt-extensions": "4.0.9"` and `pnpm install`.
+* **The 2FA setup works without scanning the QR code.** `/app/settings/security` shows the key as text and names the QR code, and the "2FA deaktivieren" form forgets its password on "Abbrechen". See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-two-factor-setup-key.md).
+* **The first click after a form error submits again.** `UTheme` in `app.vue` sets `validateOn: ['input']`. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-form-validate-on-input.md).
+* **Deployments outside production are noindex.** Every `NUXT_PUBLIC_APP_ENV` other than `production` now answers `noindex, nofollow`, as the Angular starter does. A stage that sets `NUXT_SITE_ENV` or `NUXT_SITE_INDEXABLE` keeps its own decision. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-noindex-outside-production.md).
+* **E2E:** `auth-session-ended.spec.ts` checks the redirect by its decoded query and waits for the layout's session check. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.9/migration-guides/4.0.9-session-ended-spec-after-hydration.md). The new `auth-sign-out-race.spec.ts` checks that a sign-out during a JWT fetch stays signed out.
+* **Dependencies:** better-auth and @better-auth/passkey 1.7.29, in step with nest-server-starter; nuxt 4.7.1, @nuxtjs/plausible 5.0.0, vitest 5.1.2 and a fresh template lockfile.
+
+
+### Bug Fixes
+
+* **auth:** the 2FA key as text, and the disable form forgets its password ([723d9bb](https://github.com/lenneTech/nuxt-base-starter/commit/723d9bbb6d1e43f6217d22d7c0fbd748a1c60143))
+* **deps:** @lenne.tech/nuxt-extensions 4.0.9, nuxt 4.7.1, and tar 8.0.4 against the node-tar advisories of December 2026 ([388a21d](https://github.com/lenneTech/nuxt-base-starter/commit/388a21d5bdb3dc00216d0c170d13f00a3f332ca7))
+* **deps:** @nuxtjs/plausible 5.0.0 and a fresh template lockfile ([e4a5bb7](https://github.com/lenneTech/nuxt-base-starter/commit/e4a5bb7e47a8fff13f584ecc51270fc9182c9dc3))
+* **deps:** better-auth 1.7.29, in step with nest-server-starter ([7801c34](https://github.com/lenneTech/nuxt-base-starter/commit/7801c349e65853f6908448c3c31ecb23d2479e9b))
+* **deps:** override cross-spawn to 7.1.2 against GHSA-ghv9-86vm-4v8m ([61a8683](https://github.com/lenneTech/nuxt-base-starter/commit/61a8683f3f663f69b29951de97f6a6b2b74015a0))
+* **deps:** vitest 5.1.2 and @types/node 26.6.11 ([689acee](https://github.com/lenneTech/nuxt-base-starter/commit/689acee454696547d45b57c92419bf1f247c6a18))
+* **docker:** run the app on Node 24.22.3, past the October and November 2026 security releases ([dd6cffc](https://github.com/lenneTech/nuxt-base-starter/commit/dd6cffcfd6b2928ea8a8095dca2a7cd75f162bef))
+* **forms:** validate on input only, so the first click after an error submits ([543ddfc](https://github.com/lenneTech/nuxt-base-starter/commit/543ddfc59521b670b8714c2b90b525b53008bd6c))
+* **hooks:** the pre-commit hook lints the template again in this repository ([ad0e5b2](https://github.com/lenneTech/nuxt-base-starter/commit/ad0e5b2f1a5edae929f78dbc4386ba609fc6f194))
+* **seo:** deployments outside production are noindex ([b0fe4d5](https://github.com/lenneTech/nuxt-base-starter/commit/b0fe4d523d217fb3463ac961bf4d098fd22a1a61))
+* **server:** the server cache has an upper bound, so new icon combinations no longer fill the heap ([4ebe73d](https://github.com/lenneTech/nuxt-base-starter/commit/4ebe73da27ab100649bf4e71771488140f176481))
+
+
+### Tests
+
+* **e2e:** "Abmelden" while the JWT fetch is still on its way stays signed out ([ab883fd](https://github.com/lenneTech/nuxt-base-starter/commit/ab883fddf14771fc1ab768b3bf50ea89af28e1af))
+* **e2e:** the session-ended spec checks the login redirect by its decoded query ([ef94fc1](https://github.com/lenneTech/nuxt-base-starter/commit/ef94fc1b9544f9cfce793c736e85efd49e9cacc2))
+* **e2e:** the session-ended spec waits for the layout's session check before the API ends the session ([60dfd78](https://github.com/lenneTech/nuxt-base-starter/commit/60dfd78f05b408d895da2abede2e741316441a7f))
+
+
 ### [4.0.8](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.7...v4.0.8) (2026-11-26)
 
 
