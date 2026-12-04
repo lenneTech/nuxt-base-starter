@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.0.10](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.9...v4.0.10) (2026-12-04)
+
+
+### Highlights for adopters
+
+* **nuxt-extensions 4.0.10.** A sign-up against an API that requires e-mail verification no longer counts as a sign-in. 4.0.9 wrote the new user into `lt-auth-state` and asked `/iam/token` for a JWT, which answered 401 after every such sign-up. The register page already sends the user to the verification notice, so the only visible difference is that the 401 is gone. Nothing to migrate: `"@lenne.tech/nuxt-extensions": "4.0.10"` and `pnpm install`.
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.0.10, so a sign-up that still needs email verification no longer asks for a JWT ([90a9d2a](https://github.com/lenneTech/nuxt-base-starter/commit/90a9d2ad37baf94fafaf1a0ade5c94eb682980c5))
+
+
 ### [4.0.9](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.8...v4.0.9) (2026-12-04)
 
 
