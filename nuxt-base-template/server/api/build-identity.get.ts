@@ -1,3 +1,5 @@
+import { composeVersion } from '#shared/utils/build-version';
+
 /**
  * The App's own build identity — the counterpart to the API's `GET /meta`.
  *
@@ -25,8 +27,12 @@
 
 export default defineEventHandler(() => {
   const config = useRuntimeConfig();
+  // The build number (CI pipeline counter) turns the version into <Major>.<Minor>.<Build>,
+  // see shared/utils/build-version.ts. Empty for local builds.
+  const build = resolveBuildNumber(config.public.appBuild, process.env.APP_VERSION_BUILD);
   return {
+    build,
     commit: resolveBuildCommit(config.public.appCommit, process.env.APP_VERSION_COMMIT),
-    version: (config.public.appVersion as string) || '0.0.0',
+    version: composeVersion(config.public.appVersion, build),
   };
 });

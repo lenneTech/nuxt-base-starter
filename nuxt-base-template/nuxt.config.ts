@@ -11,6 +11,9 @@ import pkg from './package.json';
 // APP_VERSION_COMMIT stays as the escape hatch for local / manual builds.
 const appVersion = (pkg as { version?: string }).version || '0.0.0';
 const appCommit = process.env.APP_VERSION_COMMIT || 'unknown';
+// Build number (CI pipeline counter) for the version people read, <Major>.<Minor>.<Build>
+// (shared/utils/build-version.ts). Injected at runtime like the commit (NUXT_PUBLIC_APP_BUILD).
+const appBuild = process.env.APP_VERSION_BUILD || '';
 
 // Deployment environment. NUXT_PUBLIC_APP_ENV wins when set; otherwise fall back
 // to NODE_ENV so `nuxt dev` (NODE_ENV=development) gets dev features on a fresh
@@ -355,6 +358,7 @@ export default defineNuxtConfig({
       // under /app/admin/system to detect a drifted / stale deployment. Nitro
       // applies NUXT_PUBLIC_APP_COMMIT / _APP_VERSION over these on boot — but
       // only for keys declared here, hence the explicit defaults.
+      appBuild,
       appCommit,
       // Deployment environment ("local", "development", "production", ...).
       // MUST be declared for NUXT_PUBLIC_APP_ENV to take effect at runtime; the

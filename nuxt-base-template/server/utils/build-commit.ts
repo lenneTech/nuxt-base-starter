@@ -1,3 +1,5 @@
+import { normalizeBuildNumber } from '#shared/utils/build-version';
+
 /**
  * Which commit this build reports — and why it needs two sources.
  *
@@ -45,4 +47,16 @@ export function resolveBuildCommit(publicValue: unknown, envValue: string | unde
   // Local builds without CI have no commit at all. "unknown" is the documented
   // value that never triggers a drift warning.
   return 'unknown';
+}
+
+/**
+ * The build number to report (CI pipeline counter, `''` for none), given what the public config
+ * holds and what the platform-proof env var carries.
+ *
+ * Same two sources and the same reason as the commit: `NUXT_PUBLIC_APP_BUILD` can arrive blank
+ * from a platform that exports every runtime-config key, `APP_VERSION_BUILD` carries no `NUXT_`
+ * prefix and stays intact. The public value keeps priority where it holds a number.
+ */
+export function resolveBuildNumber(publicValue: unknown, envValue: string | undefined): string {
+  return normalizeBuildNumber(publicValue) || normalizeBuildNumber(envValue);
 }

@@ -17,7 +17,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveBuildCommit } from '../../../server/utils/build-commit';
+import { resolveBuildCommit, resolveBuildNumber } from '../../../server/utils/build-commit';
 
 const COMMIT = '9d10d2c629e4d2499fd407cad79eeb4e0edd2165';
 const OTHER = '666cfba5e616ac83f23fff81b8447263ef8711c5';
@@ -51,5 +51,22 @@ describe('resolveBuildCommit', () => {
   it('never returns a non-string, whatever the config holds', () => {
     expect(resolveBuildCommit(42, undefined)).toBe('unknown');
     expect(resolveBuildCommit(null, COMMIT)).toBe(COMMIT);
+  });
+});
+
+describe('resolveBuildNumber', () => {
+  it('keeps the public value, also as the number destr() makes of it', () => {
+    expect(resolveBuildNumber('1875', '9')).toBe('1875');
+    expect(resolveBuildNumber(1875, '9')).toBe('1875');
+  });
+
+  it('falls back to APP_VERSION_BUILD when the platform blanked the public value', () => {
+    expect(resolveBuildNumber('', '1875')).toBe('1875');
+    expect(resolveBuildNumber(undefined, '1875')).toBe('1875');
+  });
+
+  it('reports "" when neither source carries a build number — a local build', () => {
+    expect(resolveBuildNumber('', undefined)).toBe('');
+    expect(resolveBuildNumber('', 'abc')).toBe('');
   });
 });

@@ -80,6 +80,11 @@ docker build -f projects/app/Dockerfile --build-arg APP_VERSION_COMMIT=$CI_COMMI
   `NUXT_PUBLIC_APP_COMMIT` and surfaced under `/app/admin/system`. It lives in the
   runner stage on purpose, so the volatile SHA never invalidates the cached
   `nuxt build` layer.
+- **`APP_VERSION_BUILD`** (runner build-arg) → the CI pipeline counter, injected at
+  runtime as `NUXT_PUBLIC_APP_BUILD`. `/app/admin/system` and `GET /api/build-identity`
+  then show the version as `<Major>.<Minor>.<Build>`: Major.Minor from `package.json`
+  (raised by hand), the build number in the patch position. lt-ship 1.3+ (cluster) and the
+  lt-monorepo CI (TurboOps) pass it; without it the `package.json` version is shown.
 - **`NUXT_PUBLIC_APP_ENV`** (builder build-arg, optional) → pass
   `--build-arg NUXT_PUBLIC_APP_ENV=development` to bake the bug.lt reporter into a
   **staging** image. Leave unset for production (the reporter is then never built

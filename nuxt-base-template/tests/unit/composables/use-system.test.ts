@@ -20,7 +20,7 @@ beforeEach(() => {
   state = new Map();
   fetchMock = vi.fn();
   vi.stubGlobal('computed', computed);
-  vi.stubGlobal('useRuntimeConfig', () => ({ public: { appCommit: 'abc1234def', appVersion: '0.0.1' } }));
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { appBuild: 1875, appCommit: 'abc1234def', appVersion: '0.0.1' } }));
   vi.stubGlobal('useState', <T>(key: string, init: () => T): Ref<T> => {
     if (!state.has(key)) state.set(key, ref(init()) as Ref<unknown>);
     return state.get(key) as Ref<T>;
@@ -84,5 +84,32 @@ describe('useSystem().fetchApiMeta', () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(system.apiMeta.value).toEqual(META);
+  });
+});
+
+describe('useSystem() build version', () => {
+  it('composes <Major>.<Minor>.<Build> from the runtime config', async () => {
+    const system = await useSystemFresh();
+
+    expect(system.appVersion.value).toBe('0.0.1875');
+  });
+
+  it('takes version and commit from /api/build-identity, where a platform cannot blank them', async () => {
+    fetchMock.mockResolvedValueOnce({ build: '1900', commit: 'ffff1234', version: '0.0.1900' });
+    const system = await useSystemFresh();
+
+    await system.fetchBuildIdentity();
+
+    expect(system.appVersion.value).toBe('0.0.1900');
+    expect(system.appCommit.value).toBe('ffff1234');
+  });
+
+  it('keeps the bundled version when /api/build-identity fails', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('404'));
+    const system = await useSystemFresh();
+
+    await system.fetchBuildIdentity();
+
+    expect(system.appVersion.value).toBe('0.0.1875');
   });
 });

@@ -1,3 +1,5 @@
+import { composeVersion } from '#shared/utils/build-version';
+
 /**
  * System / build identity.
  *
@@ -17,6 +19,8 @@
  */
 
 export interface ApiMeta {
+  /** Build number (CI pipeline counter) of the API image; missing before nest-server 12.14.0. */
+  build?: string;
   commit: string;
   environment: string;
   package: string;
@@ -28,7 +32,12 @@ export function useSystem() {
   const runtimeConfig = useRuntimeConfig();
 
   /** App build identity, frozen into the bundle at build time. */
-  const appVersion = (runtimeConfig.public.appVersion as string) || '0.0.0';
+  /**
+   * The App version for people, `<Major>.<Minor>.<Build>` (shared/utils/build-version.ts). Starts
+   * from the runtime config and is corrected by `fetchBuildIdentity()`, for the same reason as the
+   * commit below: a platform may blank `NUXT_PUBLIC_APP_BUILD`.
+   */
+  const appVersion = useState<string>('system:appVersion', () => composeVersion(runtimeConfig.public.appVersion, runtimeConfig.public.appBuild));
 
   /**
    * The App commit — starts from the bundle, corrected by the server.
@@ -100,9 +109,12 @@ export function useSystem() {
    */
   async function fetchBuildIdentity(): Promise<string> {
     try {
-      const identity = await $fetch<{ commit: string }>('/api/build-identity');
+      const identity = await $fetch<{ build?: string; commit: string; version?: string }>('/api/build-identity');
       if (identity?.commit) {
         appCommit.value = identity.commit;
+      }
+      if (identity?.version) {
+        appVersion.value = identity.version;
       }
     } catch {
       // keep the bundled value

@@ -145,6 +145,12 @@ ENV NUXT_PUBLIC_APP_COMMIT=$APP_VERSION_COMMIT
 # has always reported correctly for exactly that reason), and
 # `server/api/build-identity.get.ts` reads it when the public one arrives blank.
 ENV APP_VERSION_COMMIT=$APP_VERSION_COMMIT
+# Build number for people (the CI pipeline counter; lt-ship 1.3+ and the lt-monorepo CI pass
+# it): /app/admin/system and /api/build-identity show the version as <Major>.<Minor>.<Build>.
+# Runtime-injected and platform-proof exactly like the commit above; empty for local builds.
+ARG APP_VERSION_BUILD=
+ENV NUXT_PUBLIC_APP_BUILD=$APP_VERSION_BUILD
+ENV APP_VERSION_BUILD=$APP_VERSION_BUILD
 
 USER nodejs
 EXPOSE 3000
