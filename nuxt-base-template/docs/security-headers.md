@@ -84,8 +84,8 @@ from its own origin, and `@nuxtjs/seo`'s OG image rendering runs at build time a
 not appear in browser reports at all.
 
 The API side of a fullstack project is separate and has its own answer — see
-`projects/api/src/main.ts` in projects that already ship one (svl, volksbank/imo hand-roll
-the equivalent set there, including a nonce-based CSP for Swagger UI).
+`projects/api/src/main.ts` in projects that already ship one (several customer projects
+hand-roll the equivalent set there, including a nonce-based CSP for Swagger UI).
 
 ## Changing them
 

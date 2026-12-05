@@ -13,7 +13,7 @@
  * only by whoever owns the response.
  *
  * The same set is hand-rolled in `projects/api/src/main.ts` across several customer
- * projects (svl, volksbank/imo). Rebuilding it per project is how it ends up missing
+ * projects. Rebuilding it per project is how it ends up missing
  * in the ones nobody audited, which is the case this file closes for every project
  * generated from this template.
  *
