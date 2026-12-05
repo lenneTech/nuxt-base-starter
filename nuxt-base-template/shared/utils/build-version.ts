@@ -1,7 +1,7 @@
 /**
  * The version people read: `<Major>.<Minor>.<Build>`.
  *
- * Every image carries two build values, both from the CI (lt-ship 1.3+ on the cluster, the
+ * Every image carries two build values, both from the CI (the cluster deploy pipeline, the
  * lt-monorepo CI on TurboOps), neither from the repository:
  *
  * - the commit (`APP_VERSION_COMMIT`): what machines compare, see `server/utils/build-commit.ts`;

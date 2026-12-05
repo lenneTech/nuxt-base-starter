@@ -5,8 +5,8 @@ Starter-only change, number not known yet (see the root `CLAUDE.md`, "Versioning
 ## What changes
 
 Every image carries a second build value next to the commit: the build number, the project's CI
-pipeline counter, as the Docker build arg `APP_VERSION_BUILD`. lt-ship 1.3+ passes it on the
-cluster, the lt-monorepo CI on TurboOps. The commit stays what machines compare; the build number
+pipeline counter, as the Docker build arg `APP_VERSION_BUILD`. The cluster deploy pipeline passes
+it, the lt-monorepo CI on TurboOps too. The commit stays what machines compare; the build number
 is for people:
 
 - `/app/admin/system` shows the App version as `<Major>.<Minor>.<Build>` (e.g. `4.0.1875`).
@@ -38,7 +38,7 @@ promotion dev -> test -> main carries it along with the image.
    `import { normalizeBuildNumber } from '#shared/utils/build-version';` at the top of
    `build-commit.ts`: Nitro and the typecheck auto-import it, but vitest does not, so without the
    line `tests/unit/server/build-identity.test.ts` fails with `normalizeBuildNumber is not defined`.
-4. CI: on the cluster nothing to do with lt-ship 1.3+. With docker compose (TurboOps), pass
+4. CI: on the cluster nothing to do, its deploy pipeline passes the build arg. With docker compose (TurboOps), pass
    `APP_VERSION_BUILD: ${BUILD_NUMBER:-}` as build arg and set `BUILD_NUMBER: $CI_PIPELINE_IID` in
    the build job (lt-monorepo does both).
 5. Set Major.Minor in `package.json` deliberately (e.g. `1.0.0` for a new project instead of the
