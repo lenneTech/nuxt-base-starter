@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.0.11](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.10...v4.0.11) (2026-12-05)
+
+
+### Highlights for adopters
+
+* **The version can carry the CI build number.** Built with the runner-stage build arg `APP_VERSION_BUILD` (the CI pipeline counter), `/app/admin/system` and `GET /api/build-identity` show the app version as `<Major>.<Minor>.<Build>`: Major.Minor from `package.json`, the build number in the patch position. The commit stays the drift detector, and without a build number the `package.json` version is shown as before. Optional. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.0.11/migration-guides/4.0.11-build-number.md); the API side follows with `@lenne.tech/nest-server` 12.14.0.
+* **nuxt-extensions 4.0.11.** No runtime change. Nothing to migrate: `"@lenne.tech/nuxt-extensions": "4.0.11"` and `pnpm install`.
+* **The cross-spawn override covers GHSA-w3gc-668g-rf8f.** The advisory (high, published 2026-12-04) is only fixed in cross-spawn 7.1.1, so the template's key is now `'@hey-api/shared>cross-spawn@<7.1.1': 7.1.2`. A project that followed the 4.0.9 guide with the old key stays audit-clean today, because `@hey-api/shared` pins 7.0.6; the new key keeps it that way when that pin moves.
+* **Dependencies:** vue 3.5.47, valibot 1.6.0, @vitejs/plugin-vue 6.1.1, the tar override at 8.1.2, and a fresh template lockfile. `@playwright/test` stays at 1.65.1 until the lt-monorepo CI image moves with it.
+
+
+### Features
+
+* **system:** the admin system page and /api/build-identity show the version as `<Major>.<Minor>.<Build>` ([e6f41ab](https://github.com/lenneTech/nuxt-base-starter/commit/e6f41ab2dfb6757ae242aefca3d2e018dd0046cd))
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.0.11, valibot 1.6.0, and the template lockfile at a fresh resolve ([5042a82](https://github.com/lenneTech/nuxt-base-starter/commit/5042a8284b38f198c8600a63066f5bb92a40be1c))
+* **deps:** vue 3.5.47, a fresh template lockfile, tar 8.1.2, and a cross-spawn override that also covers GHSA-w3gc-668g-rf8f ([03f5979](https://github.com/lenneTech/nuxt-base-starter/commit/03f5979e139aca397fc26522452ebed29c3124f1))
+
+
+### Documentation
+
+* **build-number:** describe the cluster side as its deploy pipeline ([9181a5a](https://github.com/lenneTech/nuxt-base-starter/commit/9181a5aecd581044c8769ed380a2835036c22c7e))
+* **security-headers:** the hand-rolled API header sets are described without naming projects ([3f53e3d](https://github.com/lenneTech/nuxt-base-starter/commit/3f53e3d5236056755e18d9cd84477770dc098094))
+
+
 ### [4.0.10](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.9...v4.0.10) (2026-12-04)
 
 
