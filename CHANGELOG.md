@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.0.12](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.11...v4.0.12) (2026-12-09)
+
+
+### Highlights for adopters
+
+* **nuxt-extensions 4.0.12.** During SSR, `useLtAuth().fetchWithAuth()` no longer asks `/token` after a 401: that request could never succeed on the server and only counted in Better Auth's rate-limit bucket that all SSR requests share. The template calls neither path. Nothing to migrate: `"@lenne.tech/nuxt-extensions": "4.0.12"` and `pnpm install`. The register, login and security pages fetch `/iam/features` during SSR; from nest-server 12.15.4 Better Auth's rate limit skips that endpoint, while with an older API or your own `skipEndpoints` list it counts under the app server's address.
+* **vue-tsc 3.4.1.** It fixes vuejs/language-tools#6322: up to 3.3.14, type checking stopped silently at a `//` inside a component attribute. The guard test `tests/unit/vue-tsc-url-attributes.test.ts` is removed with it; a project that keeps the test can drop it once it runs vue-tsc 3.4.0 or later. TypeScript stays 6.0.3, because vue-tsc 3.4.1 cannot load TypeScript 7.
+* **Tooling and dependencies:** oxlint 1.97.0, oxfmt 0.82.0 (reformats nothing in the template), lint-staged 17.7.0, the overrides at tar 8.1.5, js-yaml 4.3.3 and minimatch 11.0.11, and fresh lockfiles. A project on the 4.0.9 override targets stays audit-clean; raising them is optional.
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.0.12, vue-tsc 3.4.1, oxlint 1.97, oxfmt 0.82, and both lockfiles at a fresh resolve ([48402cf](https://github.com/lenneTech/nuxt-base-starter/commit/48402cf49c7a9118b82b259679863b70a4bcb67d))
+
+
 ### [4.0.11](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.10...v4.0.11) (2026-12-05)
 
 
