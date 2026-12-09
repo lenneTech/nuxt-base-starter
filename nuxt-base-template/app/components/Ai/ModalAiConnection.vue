@@ -38,9 +38,6 @@ const providerItems = [
   { label: 'Claude Code CLI (lokal)', value: 'claude-cli' },
 ];
 
-// Bound, not written into the template: after a `//` in a static attribute, vue-tsc 3.3.14 generates
-// broken code, and every later `v-model="form.…"` fails with TS2339 (vuejs/language-tools#6322). See
-// tests/unit/vue-tsc-url-attributes.test.ts.
 const baseUrlExample = 'https://llm.example.com/v1';
 const baseUrlHelp = `OpenAI-kompatibler Endpoint, z.B. ${baseUrlExample} oder http://localhost:11434/v1 (Ollama)`;
 

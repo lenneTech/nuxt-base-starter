@@ -24,11 +24,11 @@
   // `tsc` cannot resolve `.vue` at all. The starter ran on `tsc` while its specs
   // imported only `.ts`; the switch cost nothing but the word, since `vue-tsc`
   // is already a devDependency (`pnpm run typecheck`, the APP-source half of the
-  // gate, runs on it). The pinned pair is vue-tsc 3.3.14 on TypeScript 6.0.3 —
-  // verified working; keep them in step when bumping either. 3.3.14 stops
-  // type-checking at a `//` in a component attribute (vuejs/language-tools#6322):
-  // bind such strings from script; tests/unit/vue-tsc-url-attributes.test.ts
-  // lists every place that does not.
+  // gate, runs on it). The pinned pair is vue-tsc 3.4.1 on TypeScript 6.0.3 —
+  // verified working; keep them in step when bumping either (vue-tsc 3.4.1
+  // cannot load TypeScript 7). Never go below vue-tsc 3.4.0: before it, type
+  // checking stopped silently at a `//` in a component attribute
+  // (vuejs/language-tools#6322).
   "extends": "./tests/tsconfig.json",
   "compilerOptions": {
     "noEmit": true

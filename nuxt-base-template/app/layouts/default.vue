@@ -72,8 +72,6 @@ const footerItems: NavigationMenuItem[] = [
 ];
 
 // The project's repository (app/utils/site.ts); `null` in a generated project, which hides the GitHub buttons.
-// Bound, not written into the template: vue-tsc 3.3.14 stops type-checking a component's attributes at the
-// first `//` inside one, without an error (vuejs/language-tools#6322). See tests/unit/vue-tsc-url-attributes.test.ts.
 const githubUrl = SITE_REPO_URL;
 </script>
 

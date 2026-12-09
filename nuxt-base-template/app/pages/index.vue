@@ -9,8 +9,6 @@ import { SITE_REPO_URL } from '~/utils/site';
 // engines and link previews show cannot drift from what the page says.
 const description = 'A modern Nuxt 4 starter template with TypeScript, Nuxt UI components, and production-ready tools. Start building your next application with confidence.';
 
-// Bound, not written into the template: vue-tsc 3.3.14 stops type-checking a component's attributes at the
-// first `//` inside one, without an error (vuejs/language-tools#6322). See tests/unit/vue-tsc-url-attributes.test.ts.
 // `github` is the project's repository (app/utils/site.ts); `null` in a generated project, which hides the button.
 const links = {
   github: SITE_REPO_URL,

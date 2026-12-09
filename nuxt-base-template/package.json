@@ -58,7 +58,7 @@
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
     "@lenne.tech/bug.lt": "1.6.10",
-    "@lenne.tech/nuxt-extensions": "4.0.11",
+    "@lenne.tech/nuxt-extensions": "4.0.12",
     "@nuxt/ui": "4.13.1",
     "@pinia/nuxt": "1.0.3",
     "@plausible-analytics/tracker": "0.4.7",
@@ -71,7 +71,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
-    "@iconify-json/lucide": "1.2.164",
+    "@iconify-json/lucide": "1.2.165",
     "@nuxt/test-utils": "4.4.0",
     "@nuxtjs/plausible": "5.0.0",
     "@nuxtjs/seo": "6.1.0",
@@ -83,11 +83,11 @@
     "@vitejs/plugin-vue": "6.1.1",
     "cross-env": "10.1.0",
     "happy-dom": "21.0.4",
-    "lint-staged": "17.6.3",
+    "lint-staged": "17.7.0",
     "mongodb": "7.10.0",
     "nuxt": "4.7.1",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "rimraf": "6.1.4",
     "simple-git-hooks": "2.14.0",
@@ -95,7 +95,7 @@
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "vue": "3.5.47",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged",

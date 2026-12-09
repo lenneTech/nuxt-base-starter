@@ -204,6 +204,16 @@ onlyBuiltDependencies:
 # re-derived to `<7.1.1` (see the entries). @hey-api/shared 0.5.0, bug.lt 1.6.10, node-pre-gyp 2.0.3,
 # json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
 # releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Seven entries.
+# Re-run 2026-12-09 (starter 4.0.12 maintenance, nuxt 4.7.1, pnpm 11.29.0), same method plus one fresh
+# resolve per entry: no entry removed. Each of the seven entries reopens its own advisories on its own
+# (cross-spawn critical and two highs, zod high, tar 21 high and 1 moderate, @nuxt/ui, three js-yaml highs,
+# postcss-selector-parser, minimatch two moderates); the resolve without any override reports 33 advisories
+# (1 critical, 27 high, 5 moderate) and brings unhead 2.1.19 back next to 3.5.5. No entry holds a package
+# below the unrestricted resolve. Three targets raised to the newest release in their major past the
+# release-age gate: tar 8.1.5, js-yaml 4.3.3 and readdir-glob's minimatch 11.0.11 (see the entries); the
+# fresh tree resolves exactly one minimatch. @hey-api/shared 0.5.0, bug.lt 1.6.10, node-pre-gyp 2.0.3,
+# json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
+# releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Seven entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -265,7 +275,14 @@ overrides:
   # tar module, and 8.1.2's CommonJS entry exports `create` and `extract`). @mapbox/node-pre-gyp 2.0.3 is
   # still the newest release and still requests tar ^7.4.0; a fresh resolve without this entry gives tar
   # 7.5.24 with 19 advisories (18 high, 1 moderate).
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.2
+  # Target raised 8.1.2 -> 8.1.5 on 2026-12-09 (key unchanged): 8.1.5 (2026-12-07) is the newest tar 8 and
+  # past the release-age gate. 8.1.3 to 8.1.5 are parser fixes (pax key validation, octal size fields
+  # decoded from bytes, a long path split in linear time, concat of a single Buffer, a codec event after the
+  # zlib stream stopped); package.json differs only in its version, and the CommonJS entry still exports
+  # `create` and `extract`. Three more advisories published 2026-12-05 to 2026-12-07 (GHSA-9239-v992-p74f,
+  # GHSA-343g-5v7x-x325, GHSA-5qxq-cgm8-6j7r, all high, `<8.0.0`) are closed by the same key. @mapbox/node-pre-gyp
+  # 2.0.3 is still the newest release and still requests tar ^7.4.0.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.5
   # @nuxt/ui UAuthForm/UForm SSR markup omits the form `method`, leaking credentials via
   # GET when submitted before hydration (GHSA-gj2h-2fpw-fhv9); via @lenne.tech/bug.lt,
   # which hard-pins @nuxt/ui@4.2.1. Target == the app's own @nuxt/ui version, so this
@@ -325,7 +342,12 @@ overrides:
   # still the newest 4.x, and a fresh resolve without this entry reports three high
   # advisories again. GHSA-r3ph-w7gj-g6xm (2026-09-29) affects only the 5.x line, which this
   # tree does not resolve.
-  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  # Target raised 4.3.2 -> 4.3.3 on 2026-12-09 (key unchanged): 4.3.3 (2026-12-06) is the newest 4.x and
+  # past the release-age gate. It changes only `lib/loader.js` (and its dist bundles): a mapping key that is
+  # a sequence is turned into its string with a bound (20 items, 256 characters), so a key expanded
+  # through aliases can no longer blow up; no advisory id yet. No advisory covers 4.3.2 or 4.3.3, and the
+  # parser is still 1.4.4 with js-yaml pinned at 4.2.0.
+  'js-yaml@>=4.0.0 <4.3.2': 4.3.3
   # postcss-selector-parser, quadratic complexity when parsing flat selectors
   # (GHSA-rj75-hqrm-r3gf, moderate). Two vulnerable lines: `<6.1.5` (first patched 6.1.5) and
   # `>=7.0.0 <7.1.6` (first patched 7.1.6). Transitive via @tailwindcss/typography, whose newest
@@ -410,11 +432,19 @@ overrides:
   # (>=11.0.3 <=11.0.7) and GHSA-c859-jr93-m5j4 (>=7.4.0 <=11.0.7, so readdir-glob's own 10.2.6 too); the
   # target is outside all three, as 11.0.9 was, and the key still catches the 10.x copy they cover.
   #
+  # Target raised 11.0.10 -> 11.0.11 on 2026-12-09 (key unchanged), for the same reason again: glob 14.0.8
+  # (via @vercel/nft 1.11.22) requests ^11.0.8, which a fresh resolve satisfies with 11.0.11 (2026-12-07,
+  # past the release-age gate), so new projects would have carried 11.0.10 for readdir-glob next to it.
+  # 11.0.11 changes the options cache key, the globstar walk memo and bracket unescaping; `Minimatch` and
+  # `match()` are unchanged. GHSA-3924-r96c-gp9w (low, 2026-12-04, >=11.0.6 <=11.0.9) covers neither
+  # target. 11.0.12 (2026-12-08 18:07 UTC) is still inside the gate: once it passes, a fresh resolve gives
+  # glob minimatch 11.0.12 and this target trails it by one patch until the next maintenance run.
+  #
   # Drop this entry once readdir-glob's consumer requests the patched major: readdir-glob 4.0.0
   # (2026-11-09) requests ^11.0.1 itself, but archiver 8.0.0, its only consumer and still the
   # newest release, asks for ^3.0.0. The child range makes the entry inert once archiver moves to
   # readdir-glob 4, and `check-overrides.mjs` reports it.
-  'readdir-glob>minimatch@<11.0.1': 11.0.10
+  'readdir-glob>minimatch@<11.0.1': 11.0.11
 
 patchedDependencies:
   # reka-ui 2.10.0+ hides every toast from screen readers. ToastAnnounce wraps the
