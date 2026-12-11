@@ -10,12 +10,13 @@ ARG APP_DIR=.
 
 # All three stages run on the same Node image, pinned by digest. The version tag in front of the digest
 # only makes it readable (Docker ignores it once a digest is given), so keep both in step on every
-# change. 24.22.3 is the November 2026 security release and contains the October one, among them
-# CVE-2026-111497 (Brotli decoder, on CISA's list of exploited vulnerabilities); the image pinned
-# before was Node 24.18.0. Guide: migration-guides/4.0.9-node-security-image.md in nuxt-base-starter.
+# change. 24.24.0 is the December 2026 security release (TLS client hostname checks, HTTP/2, crypto)
+# and contains the October and November ones, among them CVE-2026-111497 (Brotli decoder, on CISA's
+# list of exploited vulnerabilities). Guides in nuxt-base-starter: migration-guides/4.0.9-node-security-image.md
+# (24.18.0 -> 24.22.3) and migration-guides/next-node-december-security-image.md (24.22.3 -> 24.24.0).
 
 # Stage 1: Install dependencies
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
 WORKDIR /app
 
 # Copy every package.json (+ the workspace files) so pnpm resolves deps in both
@@ -54,7 +55,7 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager.split('+
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Stage 2: Build
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
 ARG APP_DIR=.
 WORKDIR /app
 
@@ -107,7 +108,7 @@ RUN rm -rf ${APP_DIR}/.output ${APP_DIR}/.output-* ${APP_DIR}/.nuxt ${APP_DIR}/.
     && pnpm run build
 
 # Stage 3: Production runner
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runner
 ARG APP_DIR=.
 WORKDIR /app
 # Pin the listen address instead of relying on Nitro's implicit defaults — the
