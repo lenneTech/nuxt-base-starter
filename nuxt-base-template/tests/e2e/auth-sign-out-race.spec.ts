@@ -96,6 +96,9 @@ test.describe('Abmelden during a session check', () => {
   });
 
   test('a JWT the API issued before the sign-out is not stored after it', async ({ context, page }) => {
+    // JWT mode only: without the JWT plugin (`/iam/features` reports `jwt: false` or nothing) the API issues no JWT,
+    // so there is no late token to race against. Measured 2026-12-09 against a JWT-less API: the hold sees no token.
+    test.skip(!features.jwt, 'The API issues no JWT (/iam/features reports jwt: false)');
     await resetTestData(user.email);
     await registerUser(page, user, features);
 
