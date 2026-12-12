@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [4.1.0](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.12...v4.1.0) (2026-12-12)
+
+
+### Highlights for adopters
+
+* **The app signs in by the session cookie; JWT is an opt-in.** nuxt-extensions 4.1.0 asks `/iam/token` only while `GET /iam/features` reports `jwt: true`, and nest-server 12.16.0 leaves the JWT plugin off while cookies are on. A project on the defaults keeps no `lt-jwt-token` and sends no `/iam/token` request. A cross-site or native client switches JWTs on in the API (`betterAuth.jwt: true`). Projects with `tests/e2e/auth-sign-out-race.spec.ts` (generated from 4.0.9 on) take its two changes. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.0/migration-guides/4.1.0-jwt-opt-in.md) and nuxt-extensions' `4.0.x-to-4.1.0.md`.
+* **Playwright 1.65.2, together with its CI image.** An `lt fullstack` monorepo raises `mcr.microsoft.com/playwright:v1.65.2-noble` in the same commit (lt-monorepo's `check:playwright-image` fails otherwise); same guide.
+* **The app image runs Node 24.24.0, and CI really runs a patched Node.** The December 2026 security release in all three Dockerfile stages, `engines.node` `^22.24.0 || ^24.24.0 || >=26.15.0`, and `check-latest: true` on every `setup-node` step: without it, `node-version: '24'` took the runner's cached 24.22.3. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.0/migration-guides/4.1.0-node-december-security-image.md).
+* **bug.lt 1.6.11 retires two overrides.** It requests zod ^4.6.6 and @nuxt/ui ^4.8.1 itself, so `'@lenne.tech/bug.lt>zod@<4.6.6'` and `'@nuxt/ui@<4.8.1'` go, together with the bump (in that order). The tar override moves to 8.1.7, readdir-glob's minimatch to 11.0.12. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.0/migration-guides/4.1.0-bug-lt-and-overrides.md).
+* **Dependencies:** @nuxt/ui 4.13.2, @nuxt/test-utils 4.5.0, @nuxtjs/seo 6.2.0, @types/node 26.6.12, and a fresh template lockfile. TypeScript stays 6.0.3 and @vueuse/nuxt 14.4.0; better-auth stays 1.7.29.
+
+
+### Features
+
+* **auth:** @lenne.tech/nuxt-extensions 4.1.0, sign-in by session cookie with JWT as an opt-in, Playwright 1.65.2 and dependency maintenance ([9157f40](https://github.com/lenneTech/nuxt-base-starter/commit/9157f40be1966b9976a500fffa1d2aadec90fe0c))
+
+
+### Bug Fixes
+
+* **docker:** run the app on Node 24.24.0, the December 2026 security release ([d277fa1](https://github.com/lenneTech/nuxt-base-starter/commit/d277fa161200c947fd1759b4cbad6840105b509a))
+
+
+### Tests
+
+* **e2e:** the sign-out race against a late JWT runs only when the API issues JWTs ([79c8d18](https://github.com/lenneTech/nuxt-base-starter/commit/79c8d18807338aafd34ac8cc921c7174e2983505))
+
+
 ### [4.0.12](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.11...v4.0.12) (2026-12-09)
 
 
