@@ -44,10 +44,13 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
 
+      # check-latest: without it setup-node takes the Node 24 cached in the runner image, which lags the
+      # security releases (24.22.3 on 2026-12-11, with 24.24.0 out since 12-07), so pnpm warns on engines.node.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install root dependencies
@@ -152,6 +155,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install API dependencies
@@ -294,48 +298,61 @@ jobs:
       # playwright.config.ts starts the app itself via its `webServer` block, so
       # only the API is booted above. system-setup.spec.ts skips here: it runs
       # only with E2E_SETUP_CASE, in the steps above.
+      #
+      # The API as nest-server-starter ships it: from nest-server 12.16.0 on, cookies and no JWT
+      # (`/iam/features` reports `jwt: false`), so the app stays on the session cookie and never asks
+      # `/iam/token`. E2E_EXPECT_AUTH_MODE=cookie makes auth-lifecycle.spec.ts fail on a JWT sign-in,
+      # and E2E_SESSION_CASE=no-jwt makes auth-session-ended.spec.ts fail when the API reports JWT on:
+      # a starter that switched JWTs back on by default would otherwise pass here unnoticed.
       - name: Run auth E2E suite
         working-directory: nuxt-base-template
+        env:
+          E2E_EXPECT_AUTH_MODE: cookie
+          E2E_SESSION_CASE: no-jwt
         run: pnpm run test:e2e
 
-      # A session the API ended, against an API without JWT: there the app stays in cookie mode,
-      # `validateSession()` signs the cached user out on load, and nuxt-extensions 4.0.6 then ignored
-      # the next 401 and left the visitor on the page (fixed in 4.0.7). With JWT on, as in the suite
-      # above, the app keeps a JWT and that state never occurs. This API runs next to the suite's API,
-      # on :3002 and on the same database, so its admin exists and nothing above has to stop;
-      # its own log carries the verification token of the user the spec registers.
-      - name: Start API without JWT on :3002
+      # JWTs switched on explicitly next to the session cookie (`betterAuth.jwt: true`): the opt-in a
+      # cross-site or native client takes. The API reports `jwt: true`, so the app fetches a JWT from
+      # `/iam/token` after the sign-in and renews it. The three specs that see the difference: the
+      # lifecycle (still signed in by cookie), the sign-out against a late JWT (it runs only here and
+      # in the JWT mode below) and the ended session. This API runs next to the suite's API, on :3002
+      # and on the same database, so its admin exists and nothing above has to stop; its own log carries
+      # the verification token of the users the specs register.
+      - name: Start API with JWT switched on on :3002
         env:
           PORT: '3002'
           BASE_URL: http://localhost:3002
-          NSC__BETTER_AUTH__JWT__ENABLED: 'false'
+          NSC__BETTER_AUTH__JWT__ENABLED: 'true'
         run: |
-          setsid bash -c 'cd api && exec pnpm run start:e2e:dist' > "$GITHUB_WORKSPACE/api-e2e-nojwt.log" 2>&1 &
-          echo $! > /tmp/api-nojwt.pid
+          setsid bash -c 'cd api && exec pnpm run start:e2e:dist' > "$GITHUB_WORKSPACE/api-e2e-jwt-opt-in.log" 2>&1 &
+          echo $! > /tmp/api-jwt-opt-in.pid
           timeout 180 bash -c '
             until curl -sf http://localhost:3002/meta > /dev/null; do
-              kill -0 "$(cat /tmp/api-nojwt.pid)" 2>/dev/null || {
-                echo "::error::API process died during boot"; tail -n 60 "$GITHUB_WORKSPACE/api-e2e-nojwt.log"; exit 1;
+              kill -0 "$(cat /tmp/api-jwt-opt-in.pid)" 2>/dev/null || {
+                echo "::error::API process died during boot"; tail -n 60 "$GITHUB_WORKSPACE/api-e2e-jwt-opt-in.log"; exit 1;
               }
               sleep 2
             done'
-          curl -sf http://localhost:3002/iam/features
+          curl -sf http://localhost:3002/iam/features | tee /tmp/features-jwt-opt-in.json
           echo
-          echo "API without JWT is up"
+          jq -e '.jwt == true' /tmp/features-jwt-opt-in.json > /dev/null || {
+            echo "::error::NSC__BETTER_AUTH__JWT__ENABLED=true, but /iam/features does not report jwt: true"; exit 1;
+          }
+          echo "API with JWT switched on is up"
 
-      - name: Session ended, API without JWT
+      - name: Auth specs, JWT switched on
         working-directory: nuxt-base-template
         env:
           API_URL: http://localhost:3002
           NUXT_PUBLIC_API_URL: http://localhost:3002
           NUXT_API_URL: http://127.0.0.1:3002
-          NEST_SERVER_LOG: ${{ github.workspace }}/api-e2e-nojwt.log
-          E2E_SESSION_CASE: no-jwt
-        run: pnpm exec playwright test tests/e2e/auth-session-ended.spec.ts
+          NEST_SERVER_LOG: ${{ github.workspace }}/api-e2e-jwt-opt-in.log
+          E2E_EXPECT_AUTH_MODE: cookie
+        run: pnpm exec playwright test tests/e2e/auth-lifecycle.spec.ts tests/e2e/auth-sign-out-race.spec.ts tests/e2e/auth-session-ended.spec.ts
 
-      - name: Stop the API without JWT
+      - name: Stop the API with JWT switched on
         run: |
-          kill -- "-$(cat /tmp/api-nojwt.pid)"
+          kill -- "-$(cat /tmp/api-jwt-opt-in.pid)"
           timeout 30 bash -c 'while curl -sf http://localhost:3002/meta > /dev/null; do sleep 1; done'
           echo "API stopped"
 
@@ -343,7 +360,8 @@ jobs:
       # cookie, and the app sends its bearer on every request. The suite above runs in the cookie mode,
       # as nest-server-starter ships, so a break of the JWT path (a token the app does not renew, a
       # request without the bearer) never showed here. The whole suite once more against an API in that
-      # mode, on :3003 and the same database, as the API without JWT above. E2E_EXPECT_AUTH_MODE=jwt
+      # mode, on :3003 and the same database, as the API above. nest-server 12.16.0 switches JWTs on
+      # there by itself, because an unset `betterAuth.jwt` follows `!cookies`. E2E_EXPECT_AUTH_MODE=jwt
       # makes auth-lifecycle.spec.ts fail when the API signs in with a cookie after all; specs that need
       # the cookie mode skip on it. Measured locally against nest-server-starter 12.11.2: 70 passed,
       # 15 skipped.
@@ -424,6 +442,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install root dependencies

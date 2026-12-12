@@ -13,7 +13,7 @@ ARG APP_DIR=.
 # change. 24.24.0 is the December 2026 security release (TLS client hostname checks, HTTP/2, crypto)
 # and contains the October and November ones, among them CVE-2026-111497 (Brotli decoder, on CISA's
 # list of exploited vulnerabilities). Guides in nuxt-base-starter: migration-guides/4.0.9-node-security-image.md
-# (24.18.0 -> 24.22.3) and migration-guides/next-node-december-security-image.md (24.22.3 -> 24.24.0).
+# (24.18.0 -> 24.22.3) and migration-guides/4.1.0-node-december-security-image.md (24.22.3 -> 24.24.0).
 
 # Stage 1: Install dependencies
 FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps

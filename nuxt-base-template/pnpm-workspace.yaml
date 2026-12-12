@@ -214,6 +214,23 @@ onlyBuiltDependencies:
 # fresh tree resolves exactly one minimatch. @hey-api/shared 0.5.0, bug.lt 1.6.10, node-pre-gyp 2.0.3,
 # json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
 # releases with the same pins, and @nuxt/ui 4.13.1 still pins reka-ui 2.11.0. Seven entries.
+# Re-run 2026-12-12 (starter 4.1.0 maintenance, nuxt 4.7.1, pnpm 11.29.0), same method plus one fresh
+# resolve per entry: two entries removed, both made inert by @lenne.tech/bug.lt 1.6.11 (2026-12-10), which
+# requests zod ^4.6.6 and @nuxt/ui ^4.8.1 instead of its former exact pins 4.1.13 and 4.2.1.
+# `@lenne.tech/bug.lt>zod@<4.6.6` (GHSA-mrhx-c7xc-m3w5) and `@nuxt/ui@<4.8.1` (GHSA-gj2h-2fpw-fhv9) no
+# longer intersect those ranges. The fresh lockfiles with and without them held the identical package set
+# (one zod, 4.6.7; one @nuxt/ui, 4.13.2; one unhead major, 3.5.5) with a clean `pnpm audit`; the only
+# difference was the optional `@nuxt/ui` peer of nuxt-extensions, which the range key had rewritten from
+# `>=3.0.0` to its target. The resolve without any override reports 31 advisories (1 critical, 26 high,
+# 4 moderate), none for zod or @nuxt/ui. The single-unhead-major invariant the @nuxt/ui entry used to
+# carry holds without it; `tests/unit/unhead-single-major.test.ts` still guards it. Each of the five
+# remaining entries reopens its own advisories on its own (cross-spawn critical and two highs, tar 21 high
+# and 1 moderate, three js-yaml highs, postcss-selector-parser, minimatch two moderates), and no entry
+# holds a package below the unrestricted resolve. Two targets raised to the newest release in their major
+# past the release-age gate: tar 8.1.7 and readdir-glob's minimatch 11.0.12 (see the entries); the fresh
+# tree resolves exactly one minimatch again. @hey-api/shared 0.5.0, node-pre-gyp 2.0.3,
+# json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
+# releases with the same pins, and @nuxt/ui 4.13.2 still pins reka-ui 2.11.0. Five entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -245,15 +262,6 @@ overrides:
   # >=7.1.1 itself; the `@<7.1.1` on the child makes the entry inert then, and `check-overrides.mjs`
   # reports it.
   '@hey-api/shared>cross-spawn@<7.1.1': 7.1.2
-  # zod <4.6.6 (GHSA-mrhx-c7xc-m3w5, high, first patched 4.6.6); via @lenne.tech/bug.lt, whose
-  # newest release (1.6.9) hard-pins zod EXACTLY at 4.1.13, so no bump can fix it. Every other
-  # zod consumer (better-auth, @nuxt/ui, the @nuxtjs/seo modules) already resolves 4.6.7 on its
-  # own, which is why the key is scoped to bug.lt: a bare `zod@<4.6.6` key would also intersect
-  # their `^4.x` ranges and pin them (see the selector note above), and inside an lt-monorepo
-  # it would reach the api's zod too. Same major, so no export-shape change. 4.6.7 is the
-  # newest zod. Drop once bug.lt requests >=4.6.6 itself; the `@<4.6.6` on the child makes the
-  # entry inert then, and `check-overrides.mjs` reports it. Verified 2026-10-24.
-  '@lenne.tech/bug.lt>zod@<4.6.6': 4.6.7
   # tar <8.0.2 (18 advisories by 2026-12-02, 17 high, among them GHSA-7c32-79xj-j3jp and
   # GHSA-25mm-r35j-6hgm; fixed only in 8.x, no 7.x backport). Via nitropack > @vercel/nft >
   # @mapbox/node-pre-gyp 2.0.3, the newest release, which requests tar ^7.4.0, so no bump can fix it.
@@ -282,53 +290,14 @@ overrides:
   # `create` and `extract`. Three more advisories published 2026-12-05 to 2026-12-07 (GHSA-9239-v992-p74f,
   # GHSA-343g-5v7x-x325, GHSA-5qxq-cgm8-6j7r, all high, `<8.0.0`) are closed by the same key. @mapbox/node-pre-gyp
   # 2.0.3 is still the newest release and still requests tar ^7.4.0.
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.5
-  # @nuxt/ui UAuthForm/UForm SSR markup omits the form `method`, leaking credentials via
-  # GET when submitted before hydration (GHSA-gj2h-2fpw-fhv9); via @lenne.tech/bug.lt,
-  # which hard-pins @nuxt/ui@4.2.1. Target == the app's own @nuxt/ui version, so this
-  # also dedupes the tree onto a single @nuxt/ui — bump both in ONE change, or the tree
-  # splits into two copies.
-  #
-  # Key re-derived 2026-09-27: the advisory's vulnerable range was widened from <4.7.2
-  # to <4.8.1 (first patched 4.8.1) after this entry was written.
-  #
-  # Raised 4.11.2 -> 4.11.3 together with the app's own @nuxt/ui dependency. Key re-checked
-  # against the advisory database 2026-10-03: GHSA-gj2h-2fpw-fhv9 is still the only @nuxt/ui
-  # advisory and still `<4.8.1`.
-  #
-  # Raised 4.11.3 -> 4.12.0 (key unchanged) together with the app's own @nuxt/ui dependency.
-  # Re-checked 2026-10-24: GHSA-gj2h-2fpw-fhv9 is still the only @nuxt/ui advisory, still
-  # `<4.8.1`, and bug.lt 1.6.9 is still the newest release with its 4.2.1 pin.
-  #
-  # Raised 4.12.0 -> 4.12.2 (key unchanged) together with the app's own @nuxt/ui dependency.
-  # Re-checked 2026-11-19: GHSA-gj2h-2fpw-fhv9 is still the only @nuxt/ui advisory, still
-  # `<4.8.1`, and bug.lt 1.6.10, the newest release, still pins 4.2.1. 4.12.2 still pins reka-ui
-  # 2.11.0 exactly, so the reka-ui patch below stays in use.
-  #
-  # Raised 4.12.2 -> 4.13.0 (key unchanged) together with the app's own @nuxt/ui dependency.
-  # Re-checked 2026-11-23: GHSA-gj2h-2fpw-fhv9 is still the only @nuxt/ui advisory, still
-  # `<4.8.1`, and bug.lt 1.6.10, the newest release, still pins 4.2.1. 4.13.0 still pins reka-ui
-  # 2.11.0 exactly, so the reka-ui patch below stays in use.
-  #
-  # Raised 4.13.0 -> 4.13.1 (key unchanged) together with the app's own @nuxt/ui dependency.
-  # Re-checked 2026-11-24: GHSA-gj2h-2fpw-fhv9 is still the only @nuxt/ui advisory, still
-  # `<4.8.1`, and bug.lt 1.6.10, the newest release, still pins 4.2.1. 4.13.1 still pins reka-ui
-  # 2.11.0 exactly, so the reka-ui patch below stays in use.
-  #
-  # This entry ALSO keeps the tree on exactly one unhead major (build integrity). bug.lt's
-  # hard-pinned @nuxt/ui@4.2.1 carries `@unhead/vue@2` / `unhead@2`; with two unhead majors,
-  # Nitro's externals tracer copies a partial second copy into
-  # `.output/server/node_modules/unhead` and every SSR request of the BUILT app dies with
-  # 500 ERR_MODULE_NOT_FOUND (dev mode is unaffected). @nuxt/ui 4.11.3 itself depends on
-  # `@unhead/vue ^3.4.1`, so lifting 4.2.1 is what removes the last v2 consumer. A fresh
-  # resolve without this entry brings unhead 2.1.17 back next to 3.4.x. That is why the
-  # separate `unhead` pin could go on 2026-10-07: it resolved the identical package set with
-  # or without it, its own drop condition ("once @nuxt/ui carries a v3 peer itself") was met,
-  # and as an exact pin it risked turning into a downgrade lock below nuxt's own `unhead`
-  # range. `tests/unit/unhead-single-major.test.ts` still guards the invariant on the
-  # lockfile. If this entry is ever dropped (bug.lt moving to a patched @nuxt/ui), re-check
-  # `pnpm why unhead` for a single major first. Verified 2026-10-07.
-  '@nuxt/ui@<4.8.1': 4.13.1
+  # Target raised 8.1.5 -> 8.1.7 on 2026-12-12 (key unchanged): 8.1.7 (2026-12-10) is the newest tar 8 and
+  # past the release-age gate. 8.1.6 and 8.1.7 change only `header.js` (and its bundles): the checksum field
+  # is read strictly, as bsdtar, GNU tar and Python `tarfile` read it, and a sum written with signed bytes
+  # is accepted too. The README adds a note on the `platform` option of `extract()`; package.json differs
+  # only in its version and a dev dependency, and the CommonJS entry still exports `create` and `extract`.
+  # No advisory covers 8.1.5 or 8.1.7. @mapbox/node-pre-gyp 2.0.3 is still the newest release and still
+  # requests tar ^7.4.0.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.7
   # js-yaml quadratic CPU consumption via YAML merge-key chains (GHSA-52cp-r559-cp3m, high),
   # incompletely fixed in 4.3.0 — the follow-up advisory is patched only in 4.3.1.
   # Transitive via @hey-api/openapi-ts>@hey-api/json-schema-ref-parser.
@@ -440,11 +409,17 @@ overrides:
   # target. 11.0.12 (2026-12-08 18:07 UTC) is still inside the gate: once it passes, a fresh resolve gives
   # glob minimatch 11.0.12 and this target trails it by one patch until the next maintenance run.
   #
+  # Target raised 11.0.11 -> 11.0.12 on 2026-12-12 (key unchanged), the case the paragraph above foresaw:
+  # 11.0.12 passed the release-age gate, and a fresh resolve gave glob 14.0.9 minimatch 11.0.12 next to
+  # 11.0.11 for readdir-glob. 11.0.12 treats a limit option that is not a finite number (null, NaN,
+  # Infinity) as unset and keys the options cache so that such values no longer collide; `Minimatch` and
+  # `match()` are unchanged. It is the newest 11.x, and no advisory covers it.
+  #
   # Drop this entry once readdir-glob's consumer requests the patched major: readdir-glob 4.0.0
   # (2026-11-09) requests ^11.0.1 itself, but archiver 8.0.0, its only consumer and still the
   # newest release, asks for ^3.0.0. The child range makes the entry inert once archiver moves to
   # readdir-glob 4, and `check-overrides.mjs` reports it.
-  'readdir-glob>minimatch@<11.0.1': 11.0.11
+  'readdir-glob>minimatch@<11.0.1': 11.0.12
 
 patchedDependencies:
   # reka-ui 2.10.0+ hides every toast from screen readers. ToastAnnounce wraps the
@@ -457,8 +432,8 @@ patchedDependencies:
   # is aria-hidden as well, so the same edit would change nothing there. It is a backport, not our
   # own fix: byte for byte the change upstream merged in unovue/reka-ui#3050 on 2026-10-26, which
   # no release carries yet (newest: 2.11.0).
-  # @nuxt/ui 4.13.1 pins reka-ui EXACTLY at 2.11.0, so the exact key cannot drift while @nuxt/ui
-  # stays put. `tests/unit/toast-live-region.test.ts` checks the behaviour, not the patch, and
+  # @nuxt/ui 4.13.2 pins reka-ui EXACTLY at 2.11.0, so the exact key cannot drift while @nuxt/ui
+  # stays put (re-checked 2026-12-12; reka-ui 2.12.0 carries #3050, no @nuxt/ui release takes it yet). `tests/unit/toast-live-region.test.ts` checks the behaviour, not the patch, and
   # stays after the patch is gone.
   #
   # Delete this entry and `patches/reka-ui@2.11.0.patch` together once @nuxt/ui resolves a

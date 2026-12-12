@@ -21,10 +21,13 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
 
+      # check-latest: without it setup-node takes the Node 24 cached in the runner image, which lags the
+      # security releases (24.22.3 on 2026-12-11, with 24.24.0 out since 12-07), so pnpm warns on engines.node.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -62,6 +65,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -91,6 +95,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -134,6 +139,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -246,6 +252,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install API dependencies

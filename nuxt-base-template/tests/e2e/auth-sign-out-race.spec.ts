@@ -109,7 +109,10 @@ test.describe('Abmelden during a session check', () => {
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
     const held = new Set<Request>();
-    const answers: string[] = [];
+    // Held fetches the API answered with a JWT. One of them may belong to the document before `page.goto`: nuxt-extensions
+    // 4.1.0 asks `/iam/features` before `/iam/token`, so the sign-in page's JWT fetch can start after the hold is in
+    // place, and the navigation aborts it. Only a fetch that is still open belongs to the page the test signs out from.
+    const tokenAnswered = new Set<Request>();
     const finished = new Set<Request>();
     const ended = new Set<Request>();
     page.on('requestfinished', (request) => {
@@ -126,7 +129,9 @@ test.describe('Abmelden during a session check', () => {
       held.add(route.request());
       const response = await route.fetch();
       const body = await response.text();
-      answers.push(body);
+      if (/"token":"[^"]+"/.test(body)) {
+        tokenAnswered.add(route.request());
+      }
       await released;
       // The page may have aborted the request meanwhile; then there is nothing to deliver.
       await route.fulfill({ body, response }).catch(() => undefined);
@@ -135,7 +140,9 @@ test.describe('Abmelden during a session check', () => {
 
     await page.goto('/app');
     await waitForHydration(page);
-    await expect.poll(() => answers.some((body) => /"token":"[^"]+"/.test(body)), { message: 'the API issues a JWT to a held fetch while the session lives' }).toBe(true);
+    await expect
+      .poll(() => [...tokenAnswered].some((request) => !ended.has(request)), { message: 'the API issues a JWT to a held fetch of this page while the session lives' })
+      .toBe(true);
 
     signingOut = true;
     await page.getByLabel('Abmelden', { exact: true }).first().click();

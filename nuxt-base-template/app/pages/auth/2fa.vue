@@ -77,8 +77,9 @@ async function onSubmit(payload: FormSubmitEvent<Schema>): Promise<void> {
   loading.value = true;
 
   try {
-    // The helpers of nuxt-extensions 1.26.0 complete the sign-in: on the session cookie with a JWT
-    // from `/iam/token`, or with the JWT the API answers in the JWT mode. They never store the
+    // The helpers of nuxt-extensions 1.26.0 complete the sign-in: on the session cookie (with a JWT
+    // from `/iam/token` only while `/iam/features` reports `jwt: true`, nuxt-extensions 4.1.0), or with
+    // the JWT the API answers in the JWT mode. They never store the
     // opaque session token nest-server 12.6.0 puts into the answer, the credential the httpOnly
     // cookie keeps away from scripts, and `lt-jwt-token` takes nothing but a JWT.
     const verify = useBackupCode.value ? twoFactor.verifyBackupCode : twoFactor.verifyTotp;

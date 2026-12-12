@@ -153,9 +153,11 @@ visibility path is worse than no gate: it keeps looking like a net while catchin
 
 The root workflow of the nuxt-base-starter repository runs more API configurations in the same job,
 each on a port of its own and the same database: the HTTP init closed (`E2E_SETUP_CASE=closed`), sign-in
-through a provider alone (`E2E_SIGN_IN_CASE=providers-only`, `auth-sign-in-methods.spec.ts`), an API
-without JWT on :3002 (`E2E_SESSION_CASE=no-jwt`, `auth-session-ended.spec.ts`) and, after the suite in
-the cookie mode, the whole suite once more against an API in the JWT mode on :3003
+through a provider alone (`E2E_SIGN_IN_CASE=providers-only`, `auth-sign-in-methods.spec.ts`), the
+suite against the API as it ships (cookies, no JWT since nest-server 12.16.0; `E2E_EXPECT_AUTH_MODE=cookie`
+and `E2E_SESSION_CASE=no-jwt`), three specs against an API with JWTs switched on next to the cookie on
+:3002 (`NSC__BETTER_AUTH__JWT__ENABLED=true`: `auth-lifecycle`, `auth-sign-out-race`,
+`auth-session-ended`) and the whole suite once more against an API in the JWT mode on :3003
 (`NSC__COOKIES=false`, `E2E_EXPECT_AUTH_MODE=jwt`). The template's own workflow, which a generated
 project inherits, runs the suite once against the API as it ships: a project tests its own
 configuration.
@@ -220,27 +222,31 @@ npx playwright test tests/e2e/auth-social-sign-in.spec.ts
 ## Configuration scenarios
 
 The suite reads the feature flags from `GET /iam/features` and adapts: it skips steps that do not
-apply. The auth mode it cannot read there. `jwt` in that answer reports the JWT plugin, which is on
-by default in both modes, so `jwt=true` does not mean "JWT mode". The mode is a server setting, the
+apply. The auth mode it cannot read there. `jwt` in that answer reports the JWT plugin. From
+nest-server 12.16.0 on it is off in the cookie mode and on in the JWT mode unless `betterAuth.jwt`
+says otherwise (before 12.16.0 it was on in both), and `jwt=true` next to a session cookie is the
+opt-in of scenario 5, so `jwt=true` still does not mean "JWT mode". The mode is a server setting, the
 top-level `cookies` of the nest-server config (`NSC__COOKIES=false` for the JWT mode). There is no
 `betterAuth.cookies`, and `NSC__BETTER_AUTH__COOKIES` changes nothing: a run switched that way was
-a cookie run.
+a cookie run. nuxt-extensions 4.1.0 and later ask `/iam/token` only while the answer reports
+`jwt: true`.
 
 Declare the mode a run expects with `E2E_EXPECT_AUTH_MODE=cookie` or `E2E_EXPECT_AUTH_MODE=jwt`.
 `auth-lifecycle.spec.ts` then checks it after the password sign-in of step 8 and fails on a
 mismatch. The signal is the API's httpOnly session cookie (`…session_token`): the sign-in sets it
 in the cookie mode and sets no cookie at all in the JWT mode (measured on nest-server 12.6.0). Not
-the app's `lt-auth-state`: its `authMode` turns to `jwt` in the cookie mode too, once
-`/iam/token` hands out a JWT. Without the variable the spec prints the mode it saw and checks
-nothing.
+the app's `lt-auth-state`: with JWTs switched on, its `authMode` turns to `jwt` in the cookie mode
+too, once `/iam/token` hands out a JWT. Without the variable the spec prints the mode it saw and
+checks nothing.
 
-For full coverage, run the suite against all four. Restart the backend after each config change.
+For full coverage, run the suite against all five. Restart the backend after each config change.
+The `jwt` values below are those of nest-server 12.16.0 and later.
 
 ### Scenario 1 — Zero config (everything enabled)
 
 Default `nest-server-starter` config, no changes needed. `E2E_EXPECT_AUTH_MODE=cookie`.
 
-Expected: auth mode `cookie`, `jwt=true`, `emailVerification=true`, `signUpChecks=true`,
+Expected: auth mode `cookie`, `jwt=false`, `emailVerification=true`, `signUpChecks=true`,
 `twoFactor=true`, `passkey=true`
 
 ### Scenario 2 — Cookies, no verification or checks
@@ -252,7 +258,7 @@ betterAuth: {
 }
 ```
 
-`E2E_EXPECT_AUTH_MODE=cookie`. Expected: auth mode `cookie`, `jwt=true`, `emailVerification=false`,
+`E2E_EXPECT_AUTH_MODE=cookie`. Expected: auth mode `cookie`, `jwt=false`, `emailVerification=false`,
 `signUpChecks=false`, `twoFactor=true`, `passkey=true`
 
 Effect: no terms checkbox, no verification step, direct login after registration.
@@ -295,12 +301,27 @@ betterAuth: {
 `E2E_EXPECT_AUTH_MODE=jwt`. Expected: auth mode `jwt`, `jwt=true`, `emailVerification=false`,
 `signUpChecks=false`, `twoFactor=true`, `passkey=true`. The same-origin note of scenario 3 applies.
 
-## Running all four (for an agent or CI)
+### Scenario 5 — Cookies with JWTs switched on (opt-in)
+
+```ts
+betterAuth: {
+  jwt: true, // or NSC__BETTER_AUTH__JWT__ENABLED=true
+}
+```
+
+`E2E_EXPECT_AUTH_MODE=cookie`. Expected: auth mode `cookie`, `jwt=true`, the other flags as in
+scenario 1.
+
+Effect: the sign-in sets the session cookie, and the app fetches a JWT from `/iam/token` next to it
+and renews it: the opt-in for a cross-site or native client. `auth-sign-out-race.spec.ts` runs here
+and in scenarios 3 and 4 only; without JWTs there is no late token to race against.
+
+## Running all five (for an agent or CI)
 
 For each scenario:
 
 1. Set the config for your backend option: the top-level `cookies` for the mode, the
-   `betterAuth` section for verification and checks.
+   `betterAuth` section for verification, checks and `jwt`.
 2. Restart the backend:
    ```bash
    pkill -f "nest-server" 2>/dev/null
@@ -314,7 +335,7 @@ For each scenario:
    ║  Szenario X: <description>  ║
    ╚═════════════════════════════╝
    ```
-6. **Restore the config to its original state** once all four have run.
+6. **Restore the config to its original state** once all five have run.
 
 ## Locator conventions
 

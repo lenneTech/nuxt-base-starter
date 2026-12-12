@@ -18,14 +18,15 @@ import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData
  * interceptor again, which checks the session and sends the browser to
  * `/auth/login?redirect=<the page>` (found by ng-base, 22.1.4 carries the same case).
  *
- * That state needs an API without JWT (`/iam/features` reports `jwt: false`, nest-server with
- * `betterAuth.jwt.enabled: false`). With JWT on, the app switches to JWT mode after the first page
- * load and keeps the JWT, `validateSession()` keeps the user while one is stored, and the next 401
- * reaches the interceptor with somebody signed in: the redirect came in 4.0.6 too (measured
- * 2026-11-25). So the spec checks the redirect against every API, and the signed-out page in between
- * only where it occurs. The e2e-auth job runs it once more against an API without JWT
- * (`NSC__BETTER_AUTH__JWT__ENABLED=false`) with `E2E_SESSION_CASE=no-jwt`, which makes the spec fail
- * instead of passing without the decisive step when the API reports JWT on after all.
+ * That state needs an API without JWT (`/iam/features` reports `jwt: false`), which is what
+ * nest-server 12.16.0 and later run with cookies on and `betterAuth.jwt` unset, the starter API
+ * included. With JWT switched on, the app switches to JWT mode after the first page load and keeps
+ * the JWT, `validateSession()` keeps the user while one is stored, and the next 401 reaches the
+ * interceptor with somebody signed in: the redirect came in 4.0.6 too (measured 2026-11-25). So the
+ * spec checks the redirect against every API, and the signed-out page in between only where it
+ * occurs. nuxt-base-starter's root e2e-auth job sets `E2E_SESSION_CASE=no-jwt` for its run against the API as it ships,
+ * which makes the spec fail instead of passing without the decisive step when the API reports JWT on
+ * after all.
  *
  * The session is ended where an expired or revoked session ends, on the API: `POST /iam/sign-out`
  * with the browser's session cookie, from a request context of its own, so the browser keeps its

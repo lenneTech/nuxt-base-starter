@@ -84,9 +84,11 @@ async function cleanupAuthenticator(cdpSession: CDPSession, authenticatorId: str
 /**
  * The auth mode this run expects, from `E2E_EXPECT_AUTH_MODE` (`cookie` or `jwt`).
  *
- * `GET /iam/features` cannot tell: its `jwt` reports the JWT plugin, which is on in both modes.
- * Neither can the app's `lt-auth-state`: `switchToJwtMode()` sets its `authMode` to `jwt` in the
- * cookie mode too, as soon as `/iam/token` hands out a JWT. The mode is the top-level `cookies` of
+ * `GET /iam/features` cannot tell: its `jwt` reports the JWT plugin, which nest-server 12.16.0 and
+ * later switch on in the JWT mode and leave off in the cookie mode unless `betterAuth.jwt: true` opts
+ * in (before 12.16.0 it was on in both). Neither can the app's `lt-auth-state`: with JWTs switched on,
+ * `switchToJwtMode()` sets its `authMode` to `jwt` in the cookie mode too, as soon as `/iam/token`
+ * hands out a JWT. The mode is the top-level `cookies` of
  * the nest-server config (`NSC__COOKIES=false` for the JWT mode), and the one sign it leaves in the
  * browser is the API's httpOnly session cookie: the password sign-in sets it in the cookie mode and
  * sets no cookie at all in the JWT mode (measured on nest-server 12.6.0). Unset, the run prints the
@@ -102,6 +104,8 @@ const EXPECTED_AUTH_MODE = ((): 'cookie' | 'jwt' | null => {
 function getConfigScenarioName(features: Features): string {
   const mode = EXPECTED_AUTH_MODE ?? 'cookie';
   const assumed = EXPECTED_AUTH_MODE ? '' : ' (Modus angenommen)';
+  // Scenario 5 (docs/e2e-auth.md): the cookie with JWTs switched on, the opt-in of nest-server 12.16.0 and later.
+  if (mode === 'cookie' && features.jwt && features.emailVerification && features.signUpChecks) return `Szenario 5: Cookies mit JWT (Opt-in)${assumed}`;
   if (mode === 'cookie' && features.emailVerification && features.signUpChecks) return `Szenario 1: Zero Config (alles aktiviert, Cookies)${assumed}`;
   if (mode === 'cookie' && !features.emailVerification && !features.signUpChecks) return `Szenario 2: Cookies, ohne EmailVerification/SignUpChecks${assumed}`;
   if (mode === 'jwt' && features.emailVerification && features.signUpChecks) return 'Szenario 3: JWT, alles aktiviert';

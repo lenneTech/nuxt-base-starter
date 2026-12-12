@@ -8,17 +8,19 @@
  * `.output/server/node_modules/unhead` (missing dist/server.mjs) and every
  * SSR request of the BUILT app dies with 500 ERR_MODULE_NOT_FOUND — dev mode
  * is unaffected, so unit tests and `nuxt dev` stay green while production
- * breaks. The pnpm-workspace.yaml overrides (`nuxt-seo-utils`, `unhead`) pin
- * the tree to v2; this test makes sure no future dependency bump silently
- * reintroduces the split.
+ * breaks. Overrides in pnpm-workspace.yaml once held the tree on one major
+ * (`nuxt-seo-utils` and `unhead` on v2, later the `@nuxt/ui@<4.8.1` entry that
+ * folded bug.lt's own @nuxt/ui 4.2.1 into the app's). None is left: since
+ * bug.lt 1.6.11 (starter 4.1.0) the tree resolves unhead 3.x alone. This test
+ * makes sure no future dependency bump silently reintroduces the split.
  *
  * Layout-agnostic: in the standalone starter the lockfile sits next to this
  * template; in an lt fullstack monorepo the single lockfile lives at the
  * workspace root (`projects/app/` has none) — so walk up to the nearest
  * pnpm-lock.yaml.
  *
- * Remove this guard only when nuxt itself moves to unhead v3 AND the
- * overrides are dropped — then re-point the expectation to the new major.
+ * Keep the guard: the expectation is "one major", whichever it is, so it needs
+ * no change when the tree moves to the next unhead major as a whole.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
