@@ -1,5 +1,5 @@
 /**
- * Auth E2E — prerequisites, the four backend configuration scenarios and how to run them all:
+ * Auth E2E — prerequisites, the five backend configuration scenarios and how to run them all:
  * see `docs/e2e-auth.md`. The suite detects the live configuration via GET /iam/features and
  * skips whatever does not apply.
  */
@@ -26,6 +26,7 @@ import {
   waitForVerificationToken,
   type Features,
 } from './helpers/auth-backend';
+import { runLog } from './helpers/run-log';
 
 // =============================================================================
 // UI Helpers
@@ -120,7 +121,7 @@ function getConfigScenarioName(features: Features): string {
 async function expectAuthMode(page: Page): Promise<void> {
   const sessionCookie = (await page.context().cookies()).some((cookie) => cookie.name.endsWith('session_token'));
   const mode = sessionCookie ? 'cookie' : 'jwt';
-  console.info(`  Auth mode after sign-in: ${mode} (API session cookie ${sessionCookie ? 'set' : 'not set'})`);
+  runLog(`  Auth mode after sign-in: ${mode} (API session cookie ${sessionCookie ? 'set' : 'not set'})`);
   if (EXPECTED_AUTH_MODE) {
     expect(mode, `E2E_EXPECT_AUTH_MODE=${EXPECTED_AUTH_MODE}, but the API signed in with the ${mode} mode`).toBe(EXPECTED_AUTH_MODE);
   }
@@ -225,20 +226,20 @@ test.beforeAll(async ({ request }) => {
   }
 
   // Print configuration banner
-  console.info('');
-  console.info('╔══════════════════════════════════════════════════════════════════╗');
-  console.info('║  BETTER-AUTH E2E TEST CONFIGURATION                             ║');
-  console.info('╠══════════════════════════════════════════════════════════════════╣');
-  console.info(`║  ${getConfigScenarioName(features).padEnd(62)}║`);
-  console.info('╠══════════════════════════════════════════════════════════════════╣');
-  console.info(`║  Auth Mode:           ${String(EXPECTED_AUTH_MODE ?? 'not declared').padEnd(40)}║`);
-  console.info(`║  JWT Plugin:          ${String(features.jwt).padEnd(40)}║`);
-  console.info(`║  Email Verification:  ${String(features.emailVerification).padEnd(40)}║`);
-  console.info(`║  Sign-Up Checks:      ${String(features.signUpChecks).padEnd(40)}║`);
-  console.info(`║  Two-Factor:          ${String(features.twoFactor).padEnd(40)}║`);
-  console.info(`║  Passkey:             ${String(features.passkey).padEnd(40)}║`);
-  console.info('╚══════════════════════════════════════════════════════════════════╝');
-  console.info('');
+  runLog('');
+  runLog('╔══════════════════════════════════════════════════════════════════╗');
+  runLog('║  BETTER-AUTH E2E TEST CONFIGURATION                             ║');
+  runLog('╠══════════════════════════════════════════════════════════════════╣');
+  runLog(`║  ${getConfigScenarioName(features).padEnd(62)}║`);
+  runLog('╠══════════════════════════════════════════════════════════════════╣');
+  runLog(`║  Auth Mode:           ${String(EXPECTED_AUTH_MODE ?? 'not declared').padEnd(40)}║`);
+  runLog(`║  JWT Plugin:          ${String(features.jwt).padEnd(40)}║`);
+  runLog(`║  Email Verification:  ${String(features.emailVerification).padEnd(40)}║`);
+  runLog(`║  Sign-Up Checks:      ${String(features.signUpChecks).padEnd(40)}║`);
+  runLog(`║  Two-Factor:          ${String(features.twoFactor).padEnd(40)}║`);
+  runLog(`║  Passkey:             ${String(features.passkey).padEnd(40)}║`);
+  runLog('╚══════════════════════════════════════════════════════════════════╝');
+  runLog('');
 });
 
 // =============================================================================
@@ -262,8 +263,8 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // Clear browser state
     await page.context().clearCookies();
 
-    console.info(`  Test user: ${testUser.email}`);
-    console.info(`  Database reset complete`);
+    runLog(`  Test user: ${testUser.email}`);
+    runLog(`  Database reset complete`);
   });
 
   // =========================================================================
@@ -289,7 +290,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
       const termsCheckbox = page.getByRole('checkbox', { name: /akzeptiere die AGB/i });
       await termsCheckbox.waitFor({ state: 'visible', timeout: 5000 });
       await termsCheckbox.check();
-      console.info('  Terms checkbox checked (signUpChecks enabled)');
+      runLog('  Terms checkbox checked (signUpChecks enabled)');
     }
 
     // Submit form
@@ -303,7 +304,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
       // every other stage shows nothing. The states are pinned in tests/unit/pages/auth-verify-email.test.ts.
       const appEnv = await page.evaluate(() => (window as unknown as { __NUXT__?: { config?: { public?: { appEnv?: string } } } }).__NUXT__?.config?.public?.appEnv);
       await expect(page.getByText('Lokal ohne SMTP')).toHaveCount(appEnv === 'local' ? 1 : 0);
-      console.info(`  Redirected to email verification (emailVerification enabled, appEnv ${appEnv ?? 'unknown'})`);
+      runLog(`  Redirected to email verification (emailVerification enabled, appEnv ${appEnv ?? 'unknown'})`);
     } else {
       // Should show passkey prompt, skip it
       const laterButton = page.getByRole('button', { name: 'Später einrichten' });
@@ -311,10 +312,10 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
       await laterButton.click();
 
       await waitForURLAndHydration(page, /\/app/, { timeout: 15000 });
-      console.info('  Registered and logged in (no email verification)');
+      runLog('  Registered and logged in (no email verification)');
     }
 
-    console.info(`  Registered: ${testUser.email}`);
+    runLog(`  Registered: ${testUser.email}`);
   });
 
   // =========================================================================
@@ -335,12 +336,12 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
     // Wait for verification success (use heading to avoid ambiguity with toast notification)
     await expect(page.getByRole('heading', { name: 'E-Mail bestätigt' })).toBeVisible({ timeout: 15000 });
-    console.info('  Email verified successfully');
+    runLog('  Email verified successfully');
 
     // Click "Jetzt anmelden" to go to login
     await page.getByRole('link', { name: 'Jetzt anmelden' }).click();
     await waitForURLAndHydration(page, /\/auth\/login/, { timeout: 10000 });
-    console.info('  Redirected to login page');
+    runLog('  Redirected to login page');
   });
 
   // =========================================================================
@@ -380,17 +381,17 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
       // Verify passkey appears in list
       await expect(page.getByText('E2E-Fingerprint')).toBeVisible({ timeout: 15000 });
-      console.info('  Passkey "E2E-Fingerprint" registered');
+      runLog('  Passkey "E2E-Fingerprint" registered');
 
       // Logout
       await logout(page);
-      console.info('  Logged out');
+      runLog('  Logged out');
 
       // Login with passkey
       await gotoAndWaitForHydration(page, '/auth/login');
       await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
       await waitForURLAndHydration(page, /\/app/, { timeout: 15000 });
-      console.info('  Logged in via Passkey');
+      runLog('  Logged in via Passkey');
 
       // Logout for next test
       await logout(page);
@@ -458,7 +459,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
     // Verify 2FA is now active
     await expect(page.getByText('2FA ist aktiviert')).toBeVisible({ timeout: 5000 });
-    console.info('  2FA activated, TOTP secret stored');
+    runLog('  2FA activated, TOTP secret stored');
 
     // Switching 2FA on replaced the session; the app must still be signed in the way it asks.
     await expectSessionAsTheAppAsks(page, request, testUser.email);
@@ -487,7 +488,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // Should redirect to app
     await waitForURLAndHydration(page, /\/app/, { timeout: 15000 });
     await expect(page.getByText(testUser.email).first()).toBeVisible({ timeout: 5000 });
-    console.info('  Logged in with 2FA');
+    runLog('  Logged in with 2FA');
 
     // The JS-readable token cookie holds a JWT or nothing, never the session token. nest-server
     // answers the second factor with `{ token, user }`, and `token` is the session token the
@@ -527,7 +528,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
     // Verify passkey is removed
     await expect(page.getByText('E2E-Fingerprint')).not.toBeVisible({ timeout: 10000 });
-    console.info('  Passkey "E2E-Fingerprint" deleted');
+    runLog('  Passkey "E2E-Fingerprint" deleted');
 
     // New backup codes, with the password. The dialog's form once had no state: UForm validated
     // `undefined`, the submit never fired, and the button did nothing (no request, no message).
@@ -543,7 +544,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // The footer button; the header's X carries the same name.
     await dialog.getByRole('button', { name: 'Schließen' }).last().click();
     await expect(dialog).not.toBeVisible({ timeout: 5000 });
-    console.info('  10 new backup codes generated');
+    runLog('  10 new backup codes generated');
 
     // Logout
     await logout(page);
@@ -581,7 +582,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
     // Verify 2FA is now deactivated
     await expect(page.getByText('2FA ist deaktiviert')).toBeVisible({ timeout: 10000 });
-    console.info('  2FA deactivated');
+    runLog('  2FA deactivated');
 
     // Switching 2FA off replaced the session as well (nest-server 12.11.1 sends its JWT along).
     await expectSessionAsTheAppAsks(page, request, testUser.email);
@@ -611,7 +612,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
 
     // Verify user is logged in
     await expect(page.getByText(testUser.email).first()).toBeVisible({ timeout: 5000 });
-    console.info('  Logged in without 2FA - direct to /app');
+    runLog('  Logged in without 2FA - direct to /app');
     await expectAuthMode(page);
   });
 
@@ -644,14 +645,14 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     await page.getByRole('button', { name: 'Passwort speichern' }).click();
 
     await expect(page.getByRole('heading', { name: 'Passwort zurückgesetzt' })).toBeVisible({ timeout: 15000 });
-    console.info('  Password reset accepted');
+    runLog('  Password reset accepted');
 
     // The assertion that carries the step: a success screen proves the request was
     // accepted, not that the credential changed. Only signing in does.
     await loginWithEmail(page, testUser.email, newPassword);
     await waitForURLAndHydration(page, /\/app/, { timeout: 15000 });
     await expect(page.getByText(testUser.email).first()).toBeVisible({ timeout: 5000 });
-    console.info('  Logged in with the new password');
+    runLog('  Logged in with the new password');
 
     // Later steps and the cleanup address this user by password.
     testUser.password = newPassword;
@@ -665,7 +666,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // Clean up test data from database
     try {
       await resetTestData(testUser.email);
-      console.info(`  Cleanup: test user ${testUser.email} removed from database`);
+      runLog(`  Cleanup: test user ${testUser.email} removed from database`);
     } catch (error) {
       console.error(`  Cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
     }

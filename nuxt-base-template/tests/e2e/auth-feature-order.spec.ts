@@ -1,5 +1,5 @@
 /**
- * Auth E2E — prerequisites, the four backend configuration scenarios and how to run them all:
+ * Auth E2E — prerequisites, the five backend configuration scenarios and how to run them all:
  * see `docs/e2e-auth.md`. The suite detects the live configuration via GET /iam/features and
  * skips whatever does not apply.
  */
@@ -9,6 +9,7 @@ import type { CDPSession, Page } from '@playwright/test';
 import { extractTOTPSecret, fillInput, generateTestUser, generateTOTP, gotoAndWaitForHydration, waitForURLAndHydration } from '@lenne.tech/nuxt-extensions/testing';
 
 import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData, waitForVerificationToken, type Features } from './helpers/auth-backend';
+import { runLog } from './helpers/run-log';
 
 /**
  * Register a new user via UI.
@@ -322,7 +323,7 @@ test.describe('Test 3: Error Translations', () => {
       const data = await response.json();
       expect(data).toHaveProperty('errors');
       expect(data.errors).toHaveProperty('LTNS_0010');
-      console.info(`  Error translations loaded: ${Object.keys(data.errors).length} codes`);
+      runLog(`  Error translations loaded: ${Object.keys(data.errors).length} codes`);
     }
   });
 });
