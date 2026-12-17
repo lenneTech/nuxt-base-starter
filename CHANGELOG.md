@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.1](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.0...v4.1.1) (2026-12-17)
+
+
+### Highlights for adopters
+
+* **nuxt-extensions 4.1.1.** Fixes in the JWT opt-in: a failed `/iam/features` no longer stops the JWT renewal, a late `jwt: false` no longer restores a user who signed out, and a JWT mode on an API that answered without `jwt: true` goes on on the session cookie at the next 401. Vendor mode: `pnpm run typecheck` no longer fails with TS2322 in `app/core/module.ts` (every vendor-mode project since nuxt-extensions 4.0.9); take the fixed core with `/lt-dev:frontend:update-nuxt-extensions-core`. No public API or configuration changed: `"@lenne.tech/nuxt-extensions": "4.1.1"` and `pnpm install`.
+* **`lint` fails on warnings, and on `console.info`/`console.debug`, `any` and unexplained `@ts-*` comments.** `lint`, `lint:fix` and the pre-commit hook run oxlint with `--deny-warnings`; `no-console` allows only `warn` and `error`; `typescript/ban-ts-comment` bans `@ts-ignore` and `@ts-nocheck` and wants a reason after `@ts-expect-error`. E2E specs write their run log through `tests/e2e/helpers/run-log.ts`. Components and blocks from `lt components add` / `lt blocks add` lint clean under the new rules. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.1/migration-guides/4.1.1-strict-lint-rules.md).
+* **`pnpm audit` is green again: a semver override for `generate-types`.** GHSA-rfgr-cjwv-66j6 (moderate) hits the semver 7.8.4 that `@hey-api/openapi-ts` brings through `@hey-api/shared`, which pins it exactly; `'@hey-api/shared>semver@<7.8.6': 7.8.6` lifts it. Every project generated from the starter needs it, or its `check` and CI stay red. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.1/migration-guides/4.1.1-semver-override-and-tooling.md).
+* **Tools and dependencies:** pnpm 11.29.1, a security release of pnpm itself (copy the `packageManager` line; the Dockerfile and the CI derive pnpm from it), oxlint 1.98.0 and oxfmt 0.83.0 (nothing new reported or reformatted in the template, a vendored core or the `lt components add` components), the override targets tar 8.1.8 and minimatch 11.0.13, @iconify-json/lucide 1.2.166, rimraf 6.1.5, and fresh lockfiles. TypeScript stays 6.0.3, @vueuse/nuxt 14.4.0, better-auth 1.7.29 and @playwright/test 1.65.2; same guide.
+
+
+### Features
+
+* **lint:** lint fails on warnings, and on console.info/debug, any and unexplained ts-comments ([1687ca2](https://github.com/lenneTech/nuxt-base-starter/commit/1687ca2be4f835a6b2cf36b0ebffb557164bbd19))
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.1, a semver override for a green audit, pnpm 11.29.1, oxlint 1.98 and oxfmt 0.83 ([73be864](https://github.com/lenneTech/nuxt-base-starter/commit/73be864c3dd5182617207592e9ca626fa4dd9cc8))
+
+
 ## [4.1.0](https://github.com/lenneTech/nuxt-base-starter/compare/v4.0.12...v4.1.0) (2026-12-12)
 
 
