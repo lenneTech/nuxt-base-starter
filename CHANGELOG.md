@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.2](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.1...v4.1.2) (2026-12-18)
+
+
+### Highlights for adopters
+
+* **nuxt-extensions 4.1.2.** Uploading a file that was already uploaded no longer starts with a `HEAD /tus/<id>` 404: `useLtTusUpload()` removes the resume entry of a finished upload. Nothing to do: `"@lenne.tech/nuxt-extensions": "4.1.2"` and `pnpm install`.
+* **The app image builds on the build machine's platform.** `deps` and `builder` run `FROM --platform=$BUILDPLATFORM`, only the runner on the target. A multi-platform build (`docker buildx build --platform linux/amd64,linux/arm64`) runs `pnpm install` and `nuxt build` once and natively instead of once per platform under emulation, and an amd64 build on Apple silicon emulates only the runner. A guard in the runner fails the build when a native binary in `.output` is built for another architecture (sharp through `@nuxt/image` would be one; the template has none). Needs BuildKit, the default since Docker 23 and the builder of `docker compose build`. A project that takes the Dockerfile also widens the stage pattern in `tests/unit/plugins/plausible-tracker.test.ts`, which otherwise skips without an error. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.2/migration-guides/4.1.2-docker-cross-build.md).
+* **Dependencies:** vue-tsc 3.4.2, @nuxt/ui 4.13.3, pinia 4.1.1, @pinia/nuxt 1.0.4, @nuxtjs/seo 6.2.1, mongodb 7.10.1 and @iconify-json/lucide 1.2.167. better-auth stays 1.7.29 until nest-server-starter and ng-base-starter move with it; TypeScript 6.0.3, @vueuse/nuxt 14.4.0 and @playwright/test 1.65.2 stay too.
+
+
+### Features
+
+* **docker:** build deps and builder on the build platform, and fail the image on native binaries of another architecture ([aa280cc](https://github.com/lenneTech/nuxt-base-starter/commit/aa280cc39c5c6c87997b46cc74d6ae5aedfd4998))
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.2, vue-tsc 3.4.2, @nuxt/ui 4.13.3 and patch updates ([7130bdb](https://github.com/lenneTech/nuxt-base-starter/commit/7130bdbac0fb0c5131248a9616c3bf5fad16936e))
+
+
 ### [4.1.1](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.0...v4.1.1) (2026-12-17)
 
 
