@@ -550,7 +550,7 @@ provider-only API in E2E: nobody signs in there without a real provider round tr
 
 ### Configurable cookie names (optional)
 
-The auth cookies default to `lt-auth-state` and `lt-jwt-token`. Projects that need to coexist with another lenne.tech app on the same domain can override them in `nuxt.config.ts`:
+The auth cookies default to `lt-auth-state` and `lt-jwt-token`. The app signs in by the API's httpOnly session cookie; `lt-jwt-token` is written only while `GET /iam/features` reports `jwt: true` (nuxt-extensions 4.1.0+), that is when the API opts in with `betterAuth.jwt: true` or runs with `cookies: false`. On the starter's defaults (nest-server 12.16.0+) it never appears. Projects that need to coexist with another lenne.tech app on the same domain can override the names in `nuxt.config.ts`:
 
 ```ts
 ltExtensions: {

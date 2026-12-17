@@ -231,6 +231,22 @@ onlyBuiltDependencies:
 # tree resolves exactly one minimatch again. @hey-api/shared 0.5.0, node-pre-gyp 2.0.3,
 # json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20 and archiver 8.0.0 are still the newest
 # releases with the same pins, and @nuxt/ui 4.13.2 still pins reka-ui 2.11.0. Five entries.
+# Re-run 2026-12-13 (starter 4.1.1 maintenance, nuxt-extensions 4.1.1, pnpm 11.29.1), same method plus one
+# fresh resolve per entry: no change. Each of the five entries reopens its own advisories on its own
+# (cross-spawn critical and two highs, tar 21 high and 1 moderate, three js-yaml highs,
+# postcss-selector-parser, minimatch two moderates); the resolve without any override reports 31 advisories
+# (1 critical, 26 high, 4 moderate), and no entry holds a package below the unrestricted resolve. Every target
+# is the newest release in its major past the release-age gate: tar 8.1.8 (2026-12-12 18:01 UTC) and
+# minimatch 11.0.13 (2026-12-12 22:12 UTC) were still inside it. Once 11.0.13 passes, a fresh resolve gives
+# glob minimatch 11.0.13 and readdir-glob's target trails it by one patch until the next run.
+# @hey-api/shared 0.5.0, node-pre-gyp 2.0.3, json-schema-ref-parser 1.4.4, @tailwindcss/typography 0.5.20
+# and archiver 8.0.0 are still the newest releases with the same pins, and @nuxt/ui 4.13.2 still pins
+# reka-ui 2.11.0. Five entries.
+# Re-run 2026-12-16 (still for starter 4.1.1): GHSA-rfgr-cjwv-66j6 (semver ReDoS, moderate, published after the
+# 13th) turned `pnpm audit` red through @hey-api/shared's exact semver 7.8.4, so a sixth entry scopes semver
+# 7.8.6 to it (see the entry). tar 8.1.8 and minimatch 11.0.13 have passed the gate and are the targets now;
+# tar 8.1.9 (2026-12-15) is still inside it. The template lockfile is a fresh resolve again and audits clean.
+# Six entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -262,6 +278,16 @@ overrides:
   # >=7.1.1 itself; the `@<7.1.1` on the child makes the entry inert then, and `check-overrides.mjs`
   # reports it.
   '@hey-api/shared>cross-spawn@<7.1.1': 7.1.2
+  # semver >=7.0.0 <7.8.6 (GHSA-rfgr-cjwv-66j6, moderate, ReDoS in range parsing, first patched 7.8.6):
+  # via @hey-api/openapi-ts > @hey-api/shared, whose newest release (0.5.0) pins semver EXACTLY at
+  # 7.8.4, so no bump can fix it. Every other 7.x consumer already resolves 7.8.6 here, and the
+  # semver 6.3.2 consumers are outside the advisory, which is why the key is scoped to
+  # @hey-api/shared like the cross-spawn entry above. Same major and the same 46 exports (measured on
+  # 7.8.4 and 7.8.6); @hey-api/shared uses coerce, parse, satisfies and minVersion. 7.8.6 is the
+  # newest 7.x and past the release-age gate (2026-11-02). It runs only in `generate-types`, never in
+  # the app. Verified 2026-12-16. Drop once @hey-api/shared requests >=7.8.6 itself; the `@<7.8.6` on
+  # the child makes the entry inert then, and `check-overrides.mjs` reports it.
+  '@hey-api/shared>semver@<7.8.6': 7.8.6
   # tar <8.0.2 (18 advisories by 2026-12-02, 17 high, among them GHSA-7c32-79xj-j3jp and
   # GHSA-25mm-r35j-6hgm; fixed only in 8.x, no 7.x backport). Via nitropack > @vercel/nft >
   # @mapbox/node-pre-gyp 2.0.3, the newest release, which requests tar ^7.4.0, so no bump can fix it.
@@ -297,7 +323,12 @@ overrides:
   # only in its version and a dev dependency, and the CommonJS entry still exports `create` and `extract`.
   # No advisory covers 8.1.5 or 8.1.7. @mapbox/node-pre-gyp 2.0.3 is still the newest release and still
   # requests tar ^7.4.0.
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.7
+  # Target raised 8.1.7 -> 8.1.8 on 2026-12-16 (key unchanged): 8.1.8 (2026-12-12) is the newest tar 8 past
+  # the release-age gate (8.1.9 is still inside it). It hardens `delete()` and `mkdir`: the temporary
+  # archive gets a name from `crypto.getRandomValues` instead of `Math.random`, and is created with `wx`, so
+  # a file or symbolic link already at that path is an error instead of being written through. `create` and
+  # `extract` are unchanged (both still functions in the CommonJS entry). No advisory covers 8.1.7 or 8.1.8.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.8
   # js-yaml quadratic CPU consumption via YAML merge-key chains (GHSA-52cp-r559-cp3m, high),
   # incompletely fixed in 4.3.0 — the follow-up advisory is patched only in 4.3.1.
   # Transitive via @hey-api/openapi-ts>@hey-api/json-schema-ref-parser.
@@ -414,12 +445,16 @@ overrides:
   # 11.0.11 for readdir-glob. 11.0.12 treats a limit option that is not a finite number (null, NaN,
   # Infinity) as unset and keys the options cache so that such values no longer collide; `Minimatch` and
   # `match()` are unchanged. It is the newest 11.x, and no advisory covers it.
+  # Target raised 11.0.12 -> 11.0.13 on 2026-12-16 (key unchanged): 11.0.13 (2026-12-12) passed the gate,
+  # and a fresh resolve gives glob minimatch 11.0.13. It no longer merges extglob alternatives when one holds a
+  # `[` without its `]` (a `]` in a later alternative could close it); `Minimatch` and `match()` are
+  # unchanged. Newest 11.x, no advisory.
   #
   # Drop this entry once readdir-glob's consumer requests the patched major: readdir-glob 4.0.0
   # (2026-11-09) requests ^11.0.1 itself, but archiver 8.0.0, its only consumer and still the
   # newest release, asks for ^3.0.0. The child range makes the entry inert once archiver moves to
   # readdir-glob 4, and `check-overrides.mjs` reports it.
-  'readdir-glob>minimatch@<11.0.1': 11.0.12
+  'readdir-glob>minimatch@<11.0.1': 11.0.13
 
 patchedDependencies:
   # reka-ui 2.10.0+ hides every toast from screen readers. ToastAnnounce wraps the
