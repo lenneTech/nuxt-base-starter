@@ -261,11 +261,15 @@ describe('app/plugins/plausible.client.ts', () => {
   });
 });
 
-/** The stage of the Dockerfile that begins with `FROM … AS <name>`, up to the next `FROM`; empty without either. */
+/**
+ * The stage of the Dockerfile that begins with `FROM … AS <name>`, up to the next `FROM`; empty without either.
+ * Flags such as `--platform=$BUILDPLATFORM` may stand before the image: without them in the pattern the stage is
+ * not found, and the describe below skips instead of failing.
+ */
 function dockerStage(name: string): string {
   const file = join(templateRoot, 'Dockerfile');
   const dockerfile = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  return dockerfile.split(/^(?=FROM )/m).find((part) => new RegExp(`^FROM \\S+ AS ${name}\\b`).test(part)) ?? '';
+  return dockerfile.split(/^(?=FROM )/m).find((part) => new RegExp(`^FROM (?:--\\S+ )*\\S+ AS ${name}\\b`).test(part)) ?? '';
 }
 
 // A project without the template's Dockerfile (no file, or no `builder` stage) builds its image

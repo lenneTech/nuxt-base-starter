@@ -14,9 +14,22 @@ ARG APP_DIR=.
 # and contains the October and November ones, among them CVE-2026-111497 (Brotli decoder, on CISA's
 # list of exploited vulnerabilities). Guides in nuxt-base-starter: migration-guides/4.0.9-node-security-image.md
 # (24.18.0 -> 24.22.3) and migration-guides/4.1.0-node-december-security-image.md (24.22.3 -> 24.24.0).
+#
+# Cross-build: `deps` and `builder` run on the platform of the machine that builds
+# (`--platform=$BUILDPLATFORM`), only the runner on the platform the image is for. A multi-platform
+# build (`docker buildx build --platform linux/amd64,linux/arm64`) therefore installs and builds once,
+# natively, instead of running `pnpm install` and `nuxt build` under emulation once per platform, and
+# `--platform linux/amd64` on an arm64 machine (Apple silicon) emulates only the runner. A build for
+# the machine's own platform is unchanged. This works because `.output` is JavaScript: the only
+# architecture-bound files would be native addons Nitro traces into `.output/server/node_modules`
+# (sharp through @nuxt/image, napi-rs or node-gyp packages). The template has none, and the guard in
+# the runner stage fails the build when one for another architecture arrives there.
+# Needs BuildKit, the default builder since Docker 23 and the one `docker compose build` and
+# `docker buildx build` use. The legacy builder (`DOCKER_BUILDKIT=0`) leaves $BUILDPLATFORM empty and
+# stops with `failed to parse platform`.
 
 # Stage 1: Install dependencies
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
 WORKDIR /app
 
 # Copy every package.json (+ the workspace files) so pnpm resolves deps in both
@@ -54,8 +67,8 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager.split('+
 # Install dependencies (--ignore-scripts prevents husky/simple-git-hooks errors in Docker)
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
-# Stage 2: Build
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
+# Stage 2: Build (on the build platform too, see the cross-build note at the top)
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
 ARG APP_DIR=.
 WORKDIR /app
 
@@ -107,7 +120,7 @@ RUN rm -rf ${APP_DIR}/.output ${APP_DIR}/.output-* ${APP_DIR}/.nuxt ${APP_DIR}/.
     && cd ${APP_DIR} \
     && pnpm run build
 
-# Stage 3: Production runner
+# Stage 3: Production runner. No `--platform`: it runs on the platform the image is built for.
 FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runner
 ARG APP_DIR=.
 WORKDIR /app
@@ -125,6 +138,36 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
 
 # Nuxt output is self-contained (Nitro bundles all dependencies)
 COPY --from=builder --chown=nodejs:nodejs /app/${APP_DIR}/.output ./.output
+
+# Cross-build guard. The builder ran on the build platform, so a native addon Nitro traced into
+# `.output` (`*.node`, or a shared library such as sharp's libvips) is compiled for the build
+# machine. On another target the server boots, and the first request that loads the addon fails
+# (sharp: the first `/_ipx/**` request). This stage runs on the target, so `uname -m` names its
+# architecture: every ELF file of those names must be built for it (e_machine 62 = x86_64,
+# 183 = aarch64; other architectures are not checked). A `prebuilds/` directory (node-gyp-build)
+# ships one binary per platform and loads the matching one at runtime, so there one ELF for the
+# target is enough; one without any ELF (no Linux build at all) is no cross-build matter and passes.
+# A project that needs such an addon installs its binaries for $TARGETARCH in a
+# stage of its own and copies them over the traced ones; this check then passes by itself.
+RUN case "$(uname -m)" in x86_64) want=62 ;; aarch64) want=183 ;; *) want= ;; esac; \
+    elf() { [ "$(od -An -tx1 -N4 "$1" | tr -d ' \n')" = 7f454c46 ]; }; \
+    fits() { [ "$(od -An -tu2 -j18 -N2 "$1" | tr -d ' \n')" = "$want" ]; }; \
+    wrong=; \
+    if [ -n "$want" ]; then \
+      for f in $(find .output -type f \( -name '*.node' -o -name '*.so' -o -name '*.so.*' \) ! -path '*/prebuilds/*'); do \
+        if elf "$f" && ! fits "$f"; then wrong="$wrong $f"; fi; \
+      done; \
+      for d in $(find .output -type d -name prebuilds); do \
+        linux=; ok=; \
+        for f in $(find "$d" -type f -name '*.node'); do if elf "$f"; then linux=1; if fits "$f"; then ok=1; fi; fi; done; \
+        if [ -n "$linux" ] && [ -z "$ok" ]; then wrong="$wrong $d"; fi; \
+      done; \
+    fi; \
+    if [ -n "$wrong" ]; then \
+      echo "Native binaries in .output are built for another architecture than $(uname -m):$wrong" >&2; \
+      echo "Install them for the target in a stage of their own (see the cross-build note at the top)." >&2; \
+      exit 1; \
+    fi
 
 # Build identity for /app/admin/system, which compares it against the API's
 # GET /meta to spot a stale container after a partial rollout. Injected at

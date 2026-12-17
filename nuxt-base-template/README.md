@@ -91,6 +91,14 @@ docker build -f projects/app/Dockerfile --build-arg APP_VERSION_COMMIT=$CI_COMMI
   and cannot be re-enabled at runtime).
 - The container listens on **port 3000** (`EXPOSE 3000`, `HOST=0.0.0.0`); compose
   maps host `3001` → container `3000`. A `HEALTHCHECK` probes `GET /`.
+- **Other platforms build without emulating the build.** `deps` and `builder` run on the
+  platform of the machine that builds (`FROM --platform=$BUILDPLATFORM`), only the runner
+  on the target. `docker buildx build --platform linux/amd64,linux/arm64 …` therefore runs
+  `pnpm install` and `nuxt build` once, natively, and `--platform linux/amd64` on Apple
+  silicon emulates only the runner. A guard in the runner fails the build when a native
+  addon for another architecture reaches `.output` (none in the template; sharp through
+  `@nuxt/image` would be one). Needs BuildKit, the default since Docker 23 and the builder
+  of `docker compose build`.
 
 Local development does **not** use Docker — run `lt dev up` (see above). Migrating
 an existing fork? See [`migration-guides/2.11.0-docker-workflow.md`](../migration-guides/2.11.0-docker-workflow.md)
