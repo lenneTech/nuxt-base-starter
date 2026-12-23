@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.3](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.2...v4.1.3) (2026-12-23)
+
+
+### Highlights for adopters
+
+* **Sign-in codes by e-mail as the second factor.** With nest-server 12.20.1 and `betterAuth.twoFactor.otp` (off by default, `NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true`), the security page turns 2FA on with a code by e-mail next to the authenticator app and shows the backup codes, and `/auth/2fa` mails and checks the code. Users with an authenticator app stay on it. A reload while the mail is open, as phone browsers do it, keeps the sign-in going. Nothing changes while the API leaves it off. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.3/migration-guides/4.1.3-two-factor-email-codes.md).
+* **nuxt-extensions 4.1.3** carries the client half (`useLtAuth().twoFactorMethods`, `twoFactor.sendOtp()`, `twoFactor.verifyOtp()`): `"@lenne.tech/nuxt-extensions": "4.1.3"` and `pnpm install`. The new pages do not typecheck against an older version.
+* **Dependencies:** vue 3.5.48, vue-tsc 3.4.4, @vitejs/plugin-vue 6.1.2, oxlint 1.99.0, oxlint-tsgolint 7.1.2000, oxfmt 0.84.0, lint-staged 17.7.1, rimraf 6.1.6, @iconify-json/lucide 1.2.169 and fresh lockfiles. The new linter and formatter change nothing in the template or in the `lt components add` / `lt blocks add` files. mongodb stays 7.10.1 (nest-server peers `<8`), better-auth 1.7.29, @playwright/test 1.65.2, TypeScript 6.0.3 and @vueuse/nuxt 14.4.0.
+
+
+### Features
+
+* **auth:** sign-in codes by e-mail as the second factor ([87b33ac](https://github.com/lenneTech/nuxt-base-starter/commit/87b33ac3a81d6e3ff993f564a5cd2bb2f767b6c7))
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.3, vue 3.5.48, vue-tsc 3.4.4, oxlint 1.99, oxfmt 0.84 and patch updates ([4696b7b](https://github.com/lenneTech/nuxt-base-starter/commit/4696b7b309a284c841a43fe8551721695dd83871))
+
+
 ### [4.1.2](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.1...v4.1.2) (2026-12-18)
 
 
