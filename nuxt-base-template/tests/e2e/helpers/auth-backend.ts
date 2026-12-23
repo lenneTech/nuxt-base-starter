@@ -57,8 +57,14 @@ export interface Features {
   signUpEnabled: boolean;
   /** Ids of the configured OAuth providers; empty when none are set up. */
   socialProviders: string[];
-  /** Two-factor (TOTP) is available. */
+  /** Two-factor authentication is available at all. */
   twoFactor: boolean;
+  /**
+   * The second factors the API offers (nest-server 12.20.1+): `totp` (authenticator app) and/or `otp`
+   * (code by e-mail, `betterAuth.twoFactor.otp`). An older server leaves it out, which means the
+   * authenticator app alone.
+   */
+  twoFactorMethods: string[];
 }
 
 /**
@@ -81,7 +87,23 @@ export const DEFAULT_FEATURES: Features = {
   signUpEnabled: true,
   socialProviders: [],
   twoFactor: true,
+  twoFactorMethods: ['totp'],
 };
+
+/**
+ * The name of the button on `/app/settings/security` that sets up the authenticator app.
+ *
+ * With sign-in codes by e-mail on the API as well (`twoFactorMethods` lists `otp` and `totp`), the page
+ * offers two ways and names this one "Mit Authenticator-App aktivieren"; otherwise it is the single
+ * "2FA aktivieren". Taken from here, the specs that set up the app run against either API. An API that
+ * offers `otp` alone has no such button at all.
+ *
+ * @param features The detected configuration; `null` before detection reads as the defaults.
+ */
+export function totpEnableButtonName(features: Features | null): string {
+  const methods = features?.twoFactorMethods ?? DEFAULT_FEATURES.twoFactorMethods;
+  return methods.includes('otp') && methods.includes('totp') ? 'Mit Authenticator-App aktivieren' : '2FA aktivieren';
+}
 
 /**
  * Accept a `/iam/features` response only when it actually looks like one.
@@ -466,6 +488,58 @@ export function findVerificationToken(log: string, email: string): null | string
   }
 
   return token;
+}
+
+/**
+ * The sign-in codes the backend mailed to `email` as the second factor, oldest first.
+ *
+ * A local API (nest-server 12.20.1+ with `betterAuth.twoFactor.otp`) prints each code it mails:
+ * `[TWO-FACTOR CODE] User: <masked>, UserKey: <16 hex>, Code: <digits>`. The line is matched by
+ * {@link userKey}, like the verification links; the masked address is never compared.
+ *
+ * @param log Log content, as returned by {@link readServerLog}.
+ * @param email Address whose codes to collect.
+ * @returns Every code of that address in the log, the freshest last.
+ */
+export function findTwoFactorCodes(log: string, email: string): string[] {
+  const wantedKey = userKey(email);
+  const codes: string[] = [];
+
+  for (const line of log.split('\n')) {
+    if (!line.includes('[TWO-FACTOR CODE]')) {
+      continue;
+    }
+    const match = /\bUserKey: ([0-9a-f]{16}), Code: (\d+)/.exec(line);
+    if (match?.[1] === wantedKey && match[2]) {
+      codes.push(match[2]);
+    }
+  }
+
+  return codes;
+}
+
+/**
+ * Poll the backend log until a code beyond the first `known` ones shows up for `email`.
+ *
+ * Count the codes before the request that mails one (`findTwoFactorCodes(readServerLog(), email).length`),
+ * so the code of an earlier sign-in is never taken for the new one: each `send-otp` replaces the
+ * code before it.
+ *
+ * @param email Address to wait for.
+ * @param known How many codes of that address the log held before the request.
+ * @param maxRetries Attempts before giving up; each is followed by a 500 ms wait.
+ * @returns The new code, or `null` once the attempts are exhausted.
+ */
+export async function waitForTwoFactorCode(email: string, known: number, maxRetries = 20): Promise<null | string> {
+  for (let i = 0; i < maxRetries; i++) {
+    const codes = findTwoFactorCodes(readServerLog(), email);
+    if (codes.length > known) {
+      return codes.at(-1) ?? null;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  return null;
 }
 
 /**

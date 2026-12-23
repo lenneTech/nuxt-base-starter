@@ -20,6 +20,13 @@
  * the "2FA deaktivieren" form forgets the typed password, which is the check that the account holder is
  * the one disabling 2FA.
  *
+ * And it pins the code by e-mail (nest-server 12.20.1 with `betterAuth.twoFactor.otp`, nuxt-extensions
+ * 4.1.3): while `/iam/features` lists `otp` in `twoFactorMethods`, the page offers to turn 2FA on with
+ * it, through `useLtAuth().twoFactor.enable({ method: 'otp' })`, which stores the user with 2FA on.
+ * Without `totp` in the list (`betterAuth.twoFactor.totp: false`) the authenticator app is not offered.
+ * nest-server 12.20.1 answers the backup codes too, which the dialog shows; an answer without them gets
+ * no dialog.
+ *
  * HOW
  *
  * There is no Nuxt environment in this suite, so the auto-imports the page relies on are provided as
@@ -31,6 +38,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, defineComponent, h, nextTick, onMounted, reactive, ref, Suspense, type Component } from 'vue';
 
 import SecurityPage from '~/pages/app/settings/security.vue';
+import { errorText } from '~/utils/error-text';
+import { apiOffersTwoFactorMethod } from '~/utils/two-factor-methods';
 import { totpSecretOf } from '~/utils/two-factor-setup';
 
 /** The shape of Better Auth's `totpURI`, with the key every test reads back. */
@@ -43,18 +52,25 @@ async function settle(): Promise<void> {
   }
 }
 
-async function mountPage(features: Record<string, unknown>, enableAnswer: unknown = { data: null, error: null }, { twoFactorEnabled = false } = {}) {
+async function mountPage(
+  features: Record<string, unknown>,
+  enableAnswer: unknown = { data: null, error: null },
+  { otpEnableAnswer = { data: { backupCodes: ['otp-backup-1', 'otp-backup-2'], method: 'otp' }, error: null } as unknown, twoFactorEnabled = false } = {},
+) {
   const errors: unknown[] = [];
   const listUserPasskeys = vi.fn(async () => ({ data: [], error: null }));
   const enable = vi.fn(async () => enableAnswer);
+  const enableWithAuth = vi.fn(async () => otpEnableAnswer);
+  const createOverlay = vi.fn((_component: unknown, _options?: unknown) => ({ open: vi.fn(async () => {}) }));
+  const toasts: Array<{ color: string; description: string; title: string }> = [];
   const submits: Array<(data: Record<string, string>) => void> = [];
 
   vi.stubGlobal('ref', ref);
   vi.stubGlobal('reactive', reactive);
   vi.stubGlobal('computed', computed);
   vi.stubGlobal('onMounted', onMounted);
-  vi.stubGlobal('useToast', () => ({ add: vi.fn() }));
-  vi.stubGlobal('useOverlay', () => ({ create: vi.fn() }));
+  vi.stubGlobal('useToast', () => ({ add: (toast: { color: string; description: string; title: string }) => toasts.push(toast) }));
+  vi.stubGlobal('useOverlay', () => ({ create: createOverlay }));
   vi.stubGlobal('useLtErrorTranslation', () => ({ translateError: (message: string) => message }));
   vi.stubGlobal('useLtAuth', () => ({
     features: ref(features),
@@ -62,10 +78,13 @@ async function mountPage(features: Record<string, unknown>, enableAnswer: unknow
     is2FAEnabled: computed(() => twoFactorEnabled),
     registerPasskey: vi.fn(),
     setUser: vi.fn(),
+    twoFactor: { enable: enableWithAuth },
     user: ref({ email: 'user@test.com', emailVerified: true, name: 'User' }),
   }));
   vi.stubGlobal('useLtAuthClient', () => ({ passkey: { deletePasskey: vi.fn(), listUserPasskeys }, twoFactor: { enable } }));
   vi.stubGlobal('totpSecretOf', totpSecretOf);
+  vi.stubGlobal('apiOffersTwoFactorMethod', apiOffersTwoFactorMethod);
+  vi.stubGlobal('errorText', errorText);
 
   const passthrough = (tag: string) =>
     defineComponent({
@@ -119,7 +138,10 @@ async function mountPage(features: Record<string, unknown>, enableAnswer: unknow
   return {
     alert: () => root.querySelector('[data-alert]')?.textContent ?? null,
     button: (label: string) => [...root.querySelectorAll('button')].find((el) => el.textContent?.trim() === label),
+    buttons: (): string[] => [...root.querySelectorAll('button')].map((el) => el.textContent?.trim() ?? ''),
+    createOverlay,
     enable,
+    enableWithAuth,
     /** Submits the form mounted last, as UForm does after its schema passed. */
     submit: async (data: Record<string, string>) => {
       submits.at(-1)!(data);
@@ -131,6 +153,7 @@ async function mountPage(features: Record<string, unknown>, enableAnswer: unknow
     root,
     settle,
     text: () => root.textContent ?? '',
+    toasts,
     unmount: () => app.unmount(),
   };
 }
@@ -252,6 +275,92 @@ describe('the 2FA disable form', () => {
 
     expect(page.root.querySelector('input')!.value).toBe('');
     expect(page.errors).toEqual([]);
+    page.unmount();
+  });
+});
+
+describe('turning 2FA on with the code by e-mail', () => {
+  it('offers both ways while the API lists both', async () => {
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] });
+
+    expect(page.buttons()).toContain('Mit Authenticator-App aktivieren');
+    expect(page.buttons()).toContain('Per E-Mail-Code aktivieren');
+    expect(page.buttons()).not.toContain('2FA aktivieren');
+    page.unmount();
+  });
+
+  it('keeps the single "2FA aktivieren" for the authenticator app while the API lists it alone', async () => {
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['totp'] });
+
+    expect(page.buttons()).toContain('2FA aktivieren');
+    expect(page.buttons()).not.toContain('Per E-Mail-Code aktivieren');
+    page.unmount();
+  });
+
+  it('turns 2FA on through useLtAuth() with method otp and shows the backup codes of the answer, without a QR code', async () => {
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] });
+
+    page.button('Per E-Mail-Code aktivieren')!.click();
+    await page.submit({ password: 'Passwort123!' });
+
+    expect(page.enableWithAuth).toHaveBeenCalledWith({ method: 'otp', password: 'Passwort123!' });
+    expect(page.enable).not.toHaveBeenCalled();
+    expect(page.root.querySelector('[role="img"]')).toBeNull();
+    expect(page.toasts.at(-1)).toMatchObject({ color: 'success', title: '2FA aktiviert' });
+    expect(page.createOverlay).toHaveBeenCalledTimes(1);
+    expect(page.createOverlay.mock.calls[0]?.[1]).toEqual({ props: { initialCodes: ['otp-backup-1', 'otp-backup-2'] } });
+    expect(page.errors).toEqual([]);
+    page.unmount();
+  });
+
+  it('opens no backup-code dialog for an answer without backup codes', async () => {
+    // Better Auth's own `enable` with `method: 'otp'` answers `{ method: 'otp' }` alone.
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp'] }, undefined, { otpEnableAnswer: { data: { method: 'otp' }, error: null } });
+
+    await page.submit({ password: 'Passwort123!' });
+
+    expect(page.toasts.at(-1)).toMatchObject({ color: 'success', title: '2FA aktiviert' });
+    expect(page.createOverlay).not.toHaveBeenCalled();
+    page.unmount();
+  });
+
+  it('still sets up the authenticator app from its own button', async () => {
+    const enabled = { data: { backupCodes: ['abc-123'], method: 'totp', totpURI: TOTP_URI }, error: null };
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] }, enabled);
+
+    page.button('Mit Authenticator-App aktivieren')!.click();
+    await page.submit({ password: 'Passwort123!' });
+
+    expect(page.enable).toHaveBeenCalledWith({ password: 'Passwort123!' });
+    expect(page.enableWithAuth).not.toHaveBeenCalled();
+    expect(page.root.querySelector('[role="img"]')).not.toBeNull();
+    page.unmount();
+  });
+
+  it('offers the e-mail code alone, without the authenticator app, while the API lists only otp', async () => {
+    // `betterAuth.twoFactor.totp: false`: enable with `method: 'totp'` is refused there.
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp'] });
+
+    expect(page.buttons()).toContain('2FA aktivieren');
+    expect(page.buttons()).not.toContain('Mit Authenticator-App aktivieren');
+    expect(page.text()).toContain('per E-Mail');
+    expect(page.text()).not.toContain('Authenticator');
+
+    await page.submit({ password: 'Passwort123!' });
+
+    expect(page.enableWithAuth).toHaveBeenCalledWith({ method: 'otp', password: 'Passwort123!' });
+    expect(page.enable).not.toHaveBeenCalled();
+    page.unmount();
+  });
+
+  it('shows German text when the API refuses', async () => {
+    const page = await mountPage({ twoFactor: true, twoFactorMethods: ['otp'] }, undefined, {
+      otpEnableAnswer: { data: null, error: { code: 'INVALID_PASSWORD', message: 'Invalid password' } },
+    });
+
+    await page.submit({ password: 'falsch' });
+
+    expect(page.toasts.at(-1)).toEqual({ color: 'error', description: '2FA konnte nicht aktiviert werden', title: 'Fehler' });
     page.unmount();
   });
 });

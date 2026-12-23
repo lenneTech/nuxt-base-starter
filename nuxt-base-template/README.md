@@ -177,7 +177,7 @@ generating from a foreign contract used to succeed silently (DEV-2802).
 ### Authentication (Better Auth)
 
 - Email/password authentication with client-side SHA256 password hashing
-- Two-factor authentication (2FA/TOTP) with backup codes
+- Two-factor authentication with backup codes: authenticator app (TOTP), and a code by e-mail where the API offers it (nest-server 12.20.1+, `betterAuth.twoFactor.otp`)
 - Passkey/WebAuthn support
 - Sign-in through social providers the API configures (single sign-on, e.g. Microsoft Entra ID), optionally silent
 - Password reset flow

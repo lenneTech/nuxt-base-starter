@@ -157,8 +157,10 @@ through a provider alone (`E2E_SIGN_IN_CASE=providers-only`, `auth-sign-in-metho
 suite against the API as it ships (cookies, no JWT since nest-server 12.16.0; `E2E_EXPECT_AUTH_MODE=cookie`
 and `E2E_SESSION_CASE=no-jwt`), three specs against an API with JWTs switched on next to the cookie on
 :3002 (`NSC__BETTER_AUTH__JWT__ENABLED=true`: `auth-lifecycle`, `auth-sign-out-race`,
-`auth-session-ended`) and the whole suite once more against an API in the JWT mode on :3003
-(`NSC__COOKIES=false`, `E2E_EXPECT_AUTH_MODE=jwt`). The template's own workflow, which a generated
+`auth-session-ended`), the whole suite once more against an API in the JWT mode on :3003
+(`NSC__COOKIES=false`, `E2E_EXPECT_AUTH_MODE=jwt`) and `auth-two-factor-otp.spec.ts` against an API
+with sign-in codes by e-mail on :3004 (`NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true`, section
+below). The template's own workflow, which a generated
 project inherits, runs the suite once against the API as it ships: a project tests its own
 configuration.
 
@@ -198,6 +200,28 @@ Both `e2e-auth` jobs (this repo's root workflow and the template's own) set both
 trigger is deliberately not `CI`: an lt-monorepo's `app:test` runs this suite with `CI=true`
 against an API whose module is off, where `ai-visibility` checks the off state and the MCP and
 prompt specs skip.
+
+### Sign-in codes by e-mail (`auth-two-factor-otp.spec.ts`)
+
+nest-server 12.20.1 can mail a sign-in code as the second factor (`betterAuth.twoFactor.otp`), off
+unless configured. Switch it on with:
+
+```bash
+NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true PLAYWRIGHT=true npm run start > /tmp/nest-server.log 2>&1 &
+```
+
+Check it with `curl -s localhost:3000/iam/features`: `twoFactorMethods` lists `otp`. The spec skips
+without it. It turns the code on in `/app/settings/security` (the answer carries backup codes, which
+the dialog shows), signs out, has the code sent on `/auth/2fa`, reloads the page, is refused with a wrong code and gets
+in with the right one, signs in once more with a backup code, and checks that a user with an
+authenticator app is offered no code by e-mail (nest-server mails them none). The codes come from the
+API log, like the verification links: a local API without SMTP prints `[TWO-FACTOR CODE] User: <masked>, UserKey: <16 hex>, Code: <digits>`, and
+`findTwoFactorCodes()` matches the `UserKey`.
+
+With both methods on, the security page labels its buttons "Mit Authenticator-App aktivieren" and
+"Per E-Mail-Code aktivieren" instead of the single "2FA aktivieren". The specs that set up the
+authenticator app (`auth-lifecycle`, `auth-feature-order`) take the name from
+`totpEnableButtonName(features)`, so they run against either API.
 
 ### Social providers (`auth-social-sign-in.spec.ts`)
 

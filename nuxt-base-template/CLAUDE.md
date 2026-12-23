@@ -47,7 +47,7 @@ really does arrive as a number — in **both** modes. `app/utils/app-origin.ts` 
 
 - **Framework:** Nuxt 4.x with TypeScript 6.0.x
 - **UI:** NuxtUI 4.x + TailwindCSS 4.x
-- **Auth:** Better Auth (email/password, 2FA/TOTP, passkeys/WebAuthn, social providers / SSO)
+- **Auth:** Better Auth (email/password, 2FA by authenticator app or e-mail code, passkeys/WebAuthn, social providers / SSO)
 - **Forms:** Valibot validation
 - **API:** @hey-api/client-fetch with generated types (`types.gen.ts`, `sdk.gen.ts`)
 - **State:** Pinia + VueUse + `useState()` for SSR-safe state

@@ -29,6 +29,7 @@ const emit = defineEmits<{
 // Composables
 // ============================================================================
 const toast = useToast();
+const { translateError } = useLtErrorTranslation();
 
 // ============================================================================
 // Variables
@@ -69,7 +70,12 @@ async function generateBackupCodes(payload: FormSubmitEvent<PasswordSchema>): Pr
     if (error) {
       toast.add({
         color: 'error',
-        description: error.message || 'Backup-Codes konnten nicht generiert werden',
+        // With 2FA on, TWO_FACTOR_NOT_ENABLED means there are no backup codes to replace: Better Auth's own
+        // `two-factor/enable` with `method: 'otp'` writes none (nest-server 12.20.1 adds them).
+        description:
+          error.code === 'TWO_FACTOR_NOT_ENABLED'
+            ? 'Für dein Konto gibt es keine Backup-Codes. Du meldest dich mit dem Code aus der E-Mail an.'
+            : errorText(error.message, translateError, 'Backup-Codes konnten nicht generiert werden'),
         title: 'Fehler',
       });
       return;

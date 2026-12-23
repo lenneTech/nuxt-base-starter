@@ -24,7 +24,7 @@ interface Passkey {
 // ============================================================================
 const toast = useToast();
 const overlay = useOverlay();
-const { features, fetchFeatures, is2FAEnabled, registerPasskey, setUser, user } = useLtAuth();
+const { features, fetchFeatures, is2FAEnabled, registerPasskey, setUser, twoFactor, user } = useLtAuth();
 const authClient = useLtAuthClient();
 const { translateError } = useLtErrorTranslation();
 
@@ -47,6 +47,15 @@ const passkeyAvailable = computed<boolean>(() => features.value.passkey !== fals
 /** Sign-in through providers alone: the provider's account holds the second factor, not this one. */
 const providersOnly = computed<boolean>(() => features.value.emailAndPassword === false);
 
+/**
+ * Codes from an authenticator app, unless the API leaves them out of `twoFactorMethods`
+ * (`betterAuth.twoFactor.totp: false`, nest-server 12.20.1). An API without the list offers them alone.
+ */
+const totpAvailable = computed<boolean>(() => apiOffersTwoFactorMethod(features.value.twoFactorMethods, 'totp'));
+
+/** Codes by e-mail, while the API lists them (`betterAuth.twoFactor.otp`, nest-server 12.20.1). */
+const otpAvailable = computed<boolean>(() => apiOffersTwoFactorMethod(features.value.twoFactorMethods, 'otp'));
+
 // ============================================================================
 // Variables
 // ============================================================================
@@ -62,6 +71,11 @@ const passkeys = ref<Passkey[]>([]);
 const passkeyLoading = ref<boolean>(false);
 const newPasskeyName = ref<string>('');
 const showAddPasskey = ref<boolean>(false);
+/**
+ * The way the "2FA aktivieren" form turns 2FA on where the API offers both. Each submit button sets it on
+ * click, which comes before the submit; Enter in the password field clicks the first one.
+ */
+const enableMethod = ref<'otp' | 'totp'>('totp');
 
 // Form states for UForm (required for proper data binding)
 const enable2FAForm = reactive({ password: '' });
@@ -205,6 +219,11 @@ async function enable2FA(payload: FormSubmitEvent<PasswordSchema>): Promise<void
   loading.value = true;
 
   try {
+    if (!totpAvailable.value || (otpAvailable.value && enableMethod.value === 'otp')) {
+      await enableEmailCodes(payload.data.password);
+      return;
+    }
+
     const { data, error } = await authClient.twoFactor.enable({
       password: payload.data.password,
     });
@@ -247,6 +266,41 @@ async function enable2FA(payload: FormSubmitEvent<PasswordSchema>): Promise<void
     enable2FAForm.password = '';
   } finally {
     loading.value = false;
+  }
+}
+
+/**
+ * Turns 2FA on with codes by e-mail. The API switches it on at once and answers `{ method: 'otp' }`;
+ * `useLtAuth().twoFactor.enable` then stores the user with `twoFactorEnabled: true` (nuxt-extensions
+ * 4.1.3), so nothing is confirmed with a code here. nest-server 12.20.1 answers the backup codes as
+ * well, which the dialog shows as after the authenticator setup; an API that answers none (Better
+ * Auth's own `enable`) gets no dialog.
+ */
+async function enableEmailCodes(password: string): Promise<void> {
+  const { data, error } = (await twoFactor.enable({ method: 'otp', password })) as {
+    data?: null | { backupCodes?: unknown; method?: string };
+    error?: null | { message?: string };
+  };
+
+  if (error || data?.method !== 'otp') {
+    toast.add({
+      color: 'error',
+      description: errorText(error?.message, translateError, '2FA konnte nicht aktiviert werden'),
+      title: 'Fehler',
+    });
+    return;
+  }
+
+  enable2FAForm.password = '';
+  toast.add({
+    color: 'success',
+    description: 'Ab jetzt schicken wir dir bei jeder Anmeldung einen Code an deine E-Mail-Adresse.',
+    title: '2FA aktiviert',
+  });
+
+  const codes = Array.isArray(data.backupCodes) ? data.backupCodes.filter((code): code is string => typeof code === 'string') : [];
+  if (codes.length > 0) {
+    await openBackupCodesModal(codes);
   }
 }
 
@@ -368,10 +422,19 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
 
         <template v-if="!is2FAEnabled && !showTotpSetup">
           <UForm :schema="passwordSchema" :state="enable2FAForm" class="space-y-4" @submit="enable2FA">
+            <p v-if="!totpAvailable" class="text-sm text-muted">Bei jeder Anmeldung schicken wir dir einen Code per E-Mail.</p>
+            <p v-else-if="otpAvailable" class="text-sm text-muted">Den Code bei der Anmeldung bekommst du aus einer Authenticator-App oder jedes Mal per E-Mail.</p>
             <UFormField label="Passwort bestätigen" name="password">
               <UInput v-model="enable2FAForm.password" type="password" placeholder="Dein Passwort" />
             </UFormField>
-            <UButton type="submit" :loading="loading"> 2FA aktivieren </UButton>
+            <div class="flex flex-wrap gap-2">
+              <UButton v-if="totpAvailable" type="submit" :loading="loading" @click="enableMethod = 'totp'">
+                {{ otpAvailable ? 'Mit Authenticator-App aktivieren' : '2FA aktivieren' }}
+              </UButton>
+              <UButton v-if="otpAvailable" type="submit" :variant="totpAvailable ? 'outline' : 'solid'" :loading="loading" @click="enableMethod = 'otp'">
+                {{ totpAvailable ? 'Per E-Mail-Code aktivieren' : '2FA aktivieren' }}
+              </UButton>
+            </div>
           </UForm>
         </template>
 

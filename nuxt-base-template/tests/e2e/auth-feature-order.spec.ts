@@ -8,7 +8,7 @@ import { expect, test } from '@nuxt/test-utils/playwright';
 import type { CDPSession, Page } from '@playwright/test';
 import { extractTOTPSecret, fillInput, generateTestUser, generateTOTP, gotoAndWaitForHydration, waitForURLAndHydration } from '@lenne.tech/nuxt-extensions/testing';
 
-import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData, waitForVerificationToken, type Features } from './helpers/auth-backend';
+import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData, totpEnableButtonName, waitForVerificationToken, type Features } from './helpers/auth-backend';
 import { runLog } from './helpers/run-log';
 
 /**
@@ -76,7 +76,7 @@ async function loginWithEmail(page: Page, email: string, password: string): Prom
 async function enable2FA(page: Page, password: string): Promise<string> {
   await gotoAndWaitForHydration(page, '/app/settings/security');
 
-  const enableButton = page.getByRole('button', { name: '2FA aktivieren' });
+  const enableButton = page.getByRole('button', { name: totpEnableButtonName(features) });
   await enableButton.waitFor({ state: 'visible', timeout: 10000 });
 
   const passwordInput = page.locator('input[type="password"]');
