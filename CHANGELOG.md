@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.4](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.3...v4.1.4) (2026-12-24)
+
+
+### Highlights for adopters
+
+* **nuxt-extensions 4.1.4** changes only its development dependencies, the shipped code is the one of 4.1.3. No migration: `"@lenne.tech/nuxt-extensions": "4.1.4"` and `pnpm install`.
+* **better-auth and @better-auth/passkey 1.7.31.** Raise both together, and to the version your API runs.
+* **tar override 8.1.12** (`'@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.12` in `pnpm-workspace.yaml`) closes [GHSA-4fq2-59rh-c7cw](https://github.com/isaacs/node-tar/security/advisories/GHSA-4fq2-59rh-c7cw) (low). `pnpm audit` does not report it, so a project that carries the override raises it by hand.
+* **Dependencies:** a fresh lockfile with patch and minor updates of transitive packages, and one version of `@vue/*` instead of two. mongodb 7.10.1, @playwright/test 1.65.2, TypeScript 6.0.3 and @vueuse/nuxt 14.4.0 stay.
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.4, tar 8.1.12 and a fresh lockfile ([fb720b8](https://github.com/lenneTech/nuxt-base-starter/commit/fb720b8c779a5bbec876e432c8f9a785fa9bf758))
+* **deps:** better-auth and @better-auth/passkey 1.7.31 ([c2d6211](https://github.com/lenneTech/nuxt-base-starter/commit/c2d621158aa1ee8c27045789d808e58ce37fcb54))
+
+
 ### [4.1.3](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.2...v4.1.3) (2026-12-23)
 
 
