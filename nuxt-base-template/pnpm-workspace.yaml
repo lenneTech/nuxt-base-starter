@@ -328,7 +328,14 @@ overrides:
   # archive gets a name from `crypto.getRandomValues` instead of `Math.random`, and is created with `wx`, so
   # a file or symbolic link already at that path is an error instead of being written through. `create` and
   # `extract` are unchanged (both still functions in the CommonJS entry). No advisory covers 8.1.7 or 8.1.8.
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.8
+  # Target raised 8.1.8 -> 8.1.12 on 2026-12-24 (key unchanged): 8.1.12 (2026-12-21) is the newest tar 8 past
+  # the release-age gate (8.2.0 is still inside it). It closes GHSA-4fq2-59rh-c7cw (low, >=8.0.0 <=8.1.8,
+  # published 2026-12-15 in node-tar's own list only, so `pnpm audit` never reported it): `extract` now also
+  # checks a link target for `..` with `/` as the only separator, because `\` is part of a name on POSIX.
+  # `extract` also writes the rest after a short write (`create` already did), and both fail with EIO when a
+  # write makes no progress. The rest is formatting, renamed bundle files and an added `src/` folder; the
+  # CommonJS entry still exports `create` and `extract`. No published advisory covers 8.1.12.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.12
   # js-yaml quadratic CPU consumption via YAML merge-key chains (GHSA-52cp-r559-cp3m, high),
   # incompletely fixed in 4.3.0 — the follow-up advisory is patched only in 4.3.1.
   # Transitive via @hey-api/openapi-ts>@hey-api/json-schema-ref-parser.
