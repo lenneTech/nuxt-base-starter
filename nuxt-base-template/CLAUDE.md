@@ -68,6 +68,7 @@ app/                  # Application code (srcDir)
 server/
 ├── api/              # Nitro server routes
 ├── plugins/          # Nitro runtime plugins (response headers, hooks)
+├── routes/           # Files served at the root: /llms.txt, /.well-known/ard.json
 └── utils/            # Auto-imported server-side utilities
 tests/                # Playwright E2E + Vitest unit tests
 nuxt.config.ts        # Nuxt configuration
@@ -277,6 +278,17 @@ itself, and the plugin stays out of it. Never set them on production unless you 
 `indexable` defaults to `env === 'production'`. `.env.example` sets `NUXT_SITE_ENV=development`
 for the local server only; Docker strips `.env*`. `tests/unit/server/site-indexing.test.ts` pins
 the rule.
+
+## Public pages: one list for sitemap, llms.txt and ard.json
+
+A new public page goes into `PUBLIC_PAGES` (`server/utils/public-pages.ts`) with title and one
+sentence. The sitemap and `/llms.txt` list exactly these pages; `/.well-known/ard.json` points AI
+assistants to `/llms.txt`. `tests/unit/server/agent-files.test.ts` fails while a public page under
+`app/pages/` is missing there. Name and description of the site come from `app/utils/site.ts`.
+
+Both files are built per request from `NUXT_PUBLIC_SITE_URL` and exist in production only: 404 on
+any other stage, on a site that is not indexable, and without a site URL. Pages with a parameter
+(`/blog/[slug]`) are not in the list; they reach the sitemap through `sitemap.sources`.
 
 ## Standards
 

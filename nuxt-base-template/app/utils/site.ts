@@ -12,3 +12,10 @@ export const SITE_NAME = 'Nuxt Base Starter';
 
 /** The project's source repository; `null` hides every GitHub link. */
 export const SITE_REPO_URL: null | string = 'https://github.com/lenneTech/nuxt-base-starter';
+
+/**
+ * What the site is, one sentence: the description of every page without its own (`site.description`
+ * in nuxt.config.ts), and what `/llms.txt` and `/.well-known/ard.json` tell AI assistants. Replace it
+ * per project.
+ */
+export const SITE_DESCRIPTION = 'Nuxt-4-Anwendung auf Basis des lenne.Tech-Stacks.';

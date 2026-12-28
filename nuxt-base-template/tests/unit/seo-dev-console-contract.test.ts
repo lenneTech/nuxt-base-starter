@@ -25,6 +25,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { SITE_DESCRIPTION } from '../../app/utils/site';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 const PAGES = join(ROOT, 'app', 'pages');
 const config = readFileSync(join(ROOT, 'nuxt.config.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
@@ -79,7 +81,8 @@ describe('SEO dev console contract', () => {
   });
 
   it('gives the site a description fallback', () => {
-    expect(topLevel('site'), 'set a non-empty `site.description` in nuxt.config.ts').toMatch(/description:\s*'[^']+'/);
+    expect(topLevel('site'), 'set a non-empty `site.description` in nuxt.config.ts').toMatch(/description:\s*(?:'[^']+'|SITE_DESCRIPTION\b)/);
+    expect(SITE_DESCRIPTION.trim(), 'SITE_DESCRIPTION in app/utils/site.ts').not.toBe('');
   });
 
   it('reads the noindex prefixes from the route rules', () => {

@@ -264,10 +264,11 @@ mail usually means the mail service is not configured on the backend.
 
 ### SEO & Analytics
 
-- Sitemap generation (`@nuxtjs/seo`)
+- Sitemap generation (`@nuxtjs/seo`), from the list of public pages in `server/utils/public-pages.ts`
+- `/llms.txt` and `/.well-known/ard.json` for AI assistants, from the same list: production only, 404 on every other stage and without `NUXT_PUBLIC_SITE_URL`
 - robots.txt configuration
 - OG image generation (off by default: switch it on together with `defineOgImage()` and a fixed `NUXT_APP_SECRET`, see `ogImage` in `nuxt.config.ts`)
-- AI Ready (`/llms.txt`, Markdown pages) and Skew Protection (service worker), both bundled with @nuxtjs/seo 6: off by default, see `aiReady` / `skewProtection` in `nuxt.config.ts` for why and how to switch them on
+- AI Ready (Markdown versions of every page) and Skew Protection (service worker), both bundled with @nuxtjs/seo 6: off by default, see `aiReady` / `skewProtection` in `nuxt.config.ts` for why and how to switch them on
 - Plausible Analytics: off unless an analytics host is set (`NUXT_PLAUSIBLE_API_URL` at build time or `NUXT_PUBLIC_PLAUSIBLE_API_HOST` on the stage), and never sent a token, e-mail address, record id or click id; see `CLAUDE.md`
 
 ### File Upload

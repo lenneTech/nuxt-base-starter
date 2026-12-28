@@ -1,8 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite';
 
-import { SITE_NAME } from './app/utils/site';
+import { SITE_DESCRIPTION, SITE_NAME } from './app/utils/site';
 import pkg from './package.json';
+import { PUBLIC_PAGES } from './server/utils/public-pages';
 
 // Build identity surfaced under /app/admin/system so we can always tell which
 // build is running and compare App vs. API. These are the build-time defaults;
@@ -300,8 +301,8 @@ export default defineNuxtConfig({
   // or `<path>.md`). It hooks into every request, redirects some API-style `Accept` headers
   // to `.md`, writes `Content-Signal: ai-input=yes` into robots.txt on the customer's behalf,
   // and warns on every build without a build-time site URL. Worth it on a marketing or docs
-  // site: then set `contentSignal` deliberately and a build-time `site.url`, or just add a
-  // static `public/llms.txt`, which needs no module at all.
+  // site: then set `contentSignal` deliberately and a build-time `site.url`, and remove
+  // server/routes/llms.txt.ts, with which the template serves /llms.txt itself.
   aiReady: false,
 
   // ============================================================================
@@ -435,9 +436,9 @@ export default defineNuxtConfig({
     // /auth and /admin, link previews and Schema.org's WebSite. Without it the dev validator
     // warned on each of those pages that the description was missing and og:description
     // empty. Public pages still set their own `useSeoMeta({ description })`; the contract
-    // test enforces that, so the fallback cannot hide a forgotten one. Replace it per project,
-    // like `name`.
-    description: 'Nuxt-4-Anwendung auf Basis des lenne.Tech-Stacks.',
+    // test enforces that, so the fallback cannot hide a forgotten one. Replace it per project
+    // in app/utils/site.ts, like `name`.
+    description: SITE_DESCRIPTION,
     name: SITE_NAME,
     // No `url` here on purpose. nuxt-site-config's own `initSiteConfig()` already
     // reads NUXT_SITE_URL / NUXT_PUBLIC_SITE_URL — at build time with priority
@@ -456,7 +457,11 @@ export default defineNuxtConfig({
   // SEO: Sitemap
   // ============================================================================
   sitemap: {
-    exclude: ['/app/**', '/auth/**'],
+    exclude: ['/admin/**', '/app/**', '/auth/**'],
+    // The pages come from PUBLIC_PAGES, the list /llms.txt uses too, instead of being collected
+    // from app/pages/. Pages with a parameter (`/blog/[slug]`) come from `sources`, as before.
+    excludeAppSources: ['nuxt:pages'],
+    urls: PUBLIC_PAGES.map((page) => page.path),
   },
 
   // ============================================================================

@@ -83,7 +83,7 @@ describe('app/utils/site.ts (the lines the CLI rewrites)', () => {
 
   it('gives nuxt.config.ts the site name for the default title and the site config', () => {
     // `site.name` feeds app.vue's titleTemplate (`%siteName`) and the header's `:title="siteConfig.name"`.
-    expect(NUXT_CONFIG).toMatch(/^import \{ SITE_NAME \} from '\.\/app\/utils\/site';$/m);
+    expect(NUXT_CONFIG).toMatch(/^import \{ SITE_DESCRIPTION, SITE_NAME \} from '\.\/app\/utils\/site';$/m);
     expect(NUXT_CONFIG).toMatch(/^\s+title: SITE_NAME,$/m);
     expect(NUXT_CONFIG).toMatch(/^\s+name: SITE_NAME,$/m);
     expect(NUXT_CONFIG).not.toContain("'Nuxt Base Starter'");
