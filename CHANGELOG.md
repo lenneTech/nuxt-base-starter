@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.6](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.5...v4.1.6) (2026-12-28)
+
+
+### Highlights for adopters
+
+* **Every delete asks first.** Up to 4.1.5 one click on the bin deleted AI connections, budgets, preferences, prompt hints, slots, prompt templates and passkeys at once, and a project created from the template still does. The seven pages now ask with `useLtConfirm()`. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.6/migration-guides/4.1.6-delete-asks-first.md).
+* **A table for lists:** `/app/admin/ai/budgets` uses `<LtDataTable>` with search, sort, paging and an error state. The start page does not get heavier.
+* **nuxt-extensions 4.1.6** also brings `useLtUnsavedChanges()`, which asks before a page with unsaved input is left. Nothing to change when you update: `"@lenne.tech/nuxt-extensions": "4.1.6"` and `pnpm install`.
+
+
+### Features
+
+* **ui:** ask before every delete, budgets list on LtDataTable, with @lenne.tech/nuxt-extensions 4.1.6 ([4e2d6f6](https://github.com/lenneTech/nuxt-base-starter/commit/4e2d6f62bf20883ac92ac3a164a0c90222cd7837))
+
+
 ### [4.1.5](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.4...v4.1.5) (2026-12-28)
 
 
