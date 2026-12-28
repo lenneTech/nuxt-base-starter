@@ -336,7 +336,7 @@ composables (which talk to the `@lenne.tech/nest-server` 11.26.0+ AI module).
 | `useLtAiAdmin()`               | `pages/app/admin/ai/*.vue` (CRUD for connections, budgets, slots, prompt-hints, preferences, interactions)                                                                                    |
 | `useLtList()`, `<LtDataTable>` | `pages/app/admin/ai/budgets.vue`. For simple lists (search, sort, paging, selection). A complex table is the project's own, around `UTable`                                                   |
 | `useLtConfirm()`               | every page that deletes; `tests/unit/pages/delete-asks-first.test.ts` holds it for four of them                                                                                               |
-| `useLtUnsavedChanges()`        | not used here yet. For a page with a longer form: asks before unsaved input is lost                                                                                                           |
+| `useLtUnsavedChanges()`        | not used here yet. For a page with a longer form: asks before unsaved input is lost. Then also ask `useLtConfirmLeave()` first in `handleLogout()` of the layout, while "save" still works    |
 
 **The AI pages appear only while the API runs its AI module (since 2.34.0).** nest-server-starter
 leaves the module off (no `ai` block). `useLtAiStatus()` (nuxt-extensions 1.23.0+) reads the public
