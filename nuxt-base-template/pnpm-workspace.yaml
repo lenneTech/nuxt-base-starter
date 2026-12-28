@@ -247,6 +247,11 @@ onlyBuiltDependencies:
 # 7.8.6 to it (see the entry). tar 8.1.8 and minimatch 11.0.13 have passed the gate and are the targets now;
 # tar 8.1.9 (2026-12-15) is still inside it. The template lockfile is a fresh resolve again and audits clean.
 # Six entries.
+# Re-run 2026-12-28 (starter 4.1.5 maintenance, nuxt 4.7.1, pnpm 11.29.1), one fresh resolve with and one without
+# the overrides: no entry removed. Without them `pnpm audit` reports 33 advisories (1 critical, 26 high,
+# 6 moderate), at least one per entry: cross-spawn, semver, tar, js-yaml, postcss-selector-parser, minimatch.
+# With them it is clean, and no entry holds a package below the unrestricted resolve. Two targets and one key
+# changed (tar, minimatch, postcss-selector-parser, see the entries). The lockfile is a fresh resolve. Six entries.
 #
 # Selector semantics (read in pnpm 11's source): a range key applies whenever it
 # INTERSECTS the range a dependent requests, not only when it contains it. So
@@ -335,7 +340,11 @@ overrides:
   # `extract` also writes the rest after a short write (`create` already did), and both fail with EIO when a
   # write makes no progress. The rest is formatting, renamed bundle files and an added `src/` folder; the
   # CommonJS entry still exports `create` and `extract`. No published advisory covers 8.1.12.
-  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.1.12
+  # Target raised 8.1.12 -> 8.2.2 on 2026-12-28 (key unchanged): 8.2.2 (2026-12-27) is the newest tar 8 past
+  # the release-age gate (8.2.3 is still inside it) and the first outside GHSA-q375-c72j-q2hj (low, <=8.2.0)
+  # and GHSA-h4px-73qx-fmc4 (low, >=8.2.0 <=8.2.1), both in node-tar's own list only. 8.2 makes new files with
+  # an exclusive open and writes in batches; the CommonJS entry still exports `create` and `extract`.
+  '@mapbox/node-pre-gyp>tar@<8.0.2': 8.2.2
   # js-yaml quadratic CPU consumption via YAML merge-key chains (GHSA-52cp-r559-cp3m, high),
   # incompletely fixed in 4.3.0 — the follow-up advisory is patched only in 4.3.1.
   # Transitive via @hey-api/openapi-ts>@hey-api/json-schema-ref-parser.
@@ -380,7 +389,9 @@ overrides:
   # id published yet) and inlines `cssesc`. The tarball diff touches only the parser loops and the
   # escaping helper. typography 0.5.20 is still the newest release and still pins 6.0.10, and no
   # 7.x copy resolves in this tree.
-  'postcss-selector-parser@<6.1.5': 6.1.6
+  # Key re-derived `<6.1.5` -> `<6.1.6` on 2026-12-28 (target unchanged): GHSA-67xj-gfww-g738 (moderate, CPU
+  # exhaustion in selector parsing, published 2026-12-22) also covers 6.1.5, first patched 6.1.6.
+  'postcss-selector-parser@<6.1.6': 6.1.6
   # minimatch 11 for readdir-glob, across the major (owner decision 2026-11-01: override rather
   # than suppress). GHSA-g3hv-75wg-m249 (minimatch <11.0.1, moderate, DoS through globparts
   # amplification, first patched 11.0.1); the fix exists only in the new major (2026-10-27).
@@ -456,12 +467,16 @@ overrides:
   # and a fresh resolve gives glob minimatch 11.0.13. It no longer merges extglob alternatives when one holds a
   # `[` without its `]` (a `]` in a later alternative could close it); `Minimatch` and `match()` are
   # unchanged. Newest 11.x, no advisory.
+  # Target raised 11.0.13 -> 11.0.28 on 2026-12-28 (key unchanged): 11.0.28 (2026-12-27) is the newest 11.x
+  # past the gate, and a fresh resolve gives both glob copies the same. 11.0.13 is inside three newer advisories
+  # of minimatch's own list: GHSA-x3pc-7mcg-p4r2 (medium, >=11.0.8 <11.0.14), GHSA-69rp-mmxg-f33g (medium,
+  # <=11.0.22) and GHSA-p9q2-3w37-w9wr (medium, <11.0.25); 11.0.28 is outside all of them.
   #
   # Drop this entry once readdir-glob's consumer requests the patched major: readdir-glob 4.0.0
   # (2026-11-09) requests ^11.0.1 itself, but archiver 8.0.0, its only consumer and still the
   # newest release, asks for ^3.0.0. The child range makes the entry inert once archiver moves to
   # readdir-glob 4, and `check-overrides.mjs` reports it.
-  'readdir-glob>minimatch@<11.0.1': 11.0.13
+  'readdir-glob>minimatch@<11.0.1': 11.0.28
 
 patchedDependencies:
   # reka-ui 2.10.0+ hides every toast from screen readers. ToastAnnounce wraps the

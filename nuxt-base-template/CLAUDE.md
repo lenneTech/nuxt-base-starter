@@ -290,6 +290,17 @@ Both files are built per request from `NUXT_PUBLIC_SITE_URL` and exist in produc
 any other stage, on a site that is not indexable, and without a site URL. Pages with a parameter
 (`/blog/[slug]`) are not in the list; they reach the sitemap through `sitemap.sources`.
 
+## Compressed delivery: name pages that carry a secret
+
+nuxt-extensions sends public pages and the built JS and CSS as Brotli or gzip (Node server, production
+build, nothing to configure). A page that belongs to a visitor must stay uncompressed, because the size
+of a compressed answer can reveal its content (BREACH). Recognised on their own: `/app`, `/admin`,
+`/auth`, a session or token cookie, an `Authorization` header, a token in the query.
+
+**A page elsewhere that shows personal data or carries a token in its path** (`/invite/<token>`,
+`/booking/<id>`) goes into `ltExtensions.htmlCompression.excludePaths` in `nuxt.config.ts`, in the same
+change that adds the page.
+
 ## Standards
 
 | Rule             | Value                                                                                                                                                                                                                 |
