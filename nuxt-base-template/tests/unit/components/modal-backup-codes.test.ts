@@ -1,5 +1,5 @@
 /**
- * Mounts the real app/components/Modal/ModalBackupCodes.vue and pins its error texts.
+ * Mounts the real app/components/Modal/ModalBackupCodes.vue and pins its error texts and the copy button.
  *
  * WHAT IT PINS
  *
@@ -8,6 +8,10 @@
  * writes no backup codes (better-auth 1.7), so `generate-backup-codes` answers `TWO_FACTOR_NOT_ENABLED`
  * for such a user although 2FA is on. "Backup-Codes anzeigen" on `/app/settings/security` is offered to
  * every user with 2FA, because the page cannot tell the two kinds apart, so the dialog says what it means.
+ *
+ * The copy button reports "Kopiert" only once the codes are in the clipboard. The browser may refuse, and on
+ * a page without HTTPS there is no `navigator.clipboard` at all; whoever then closes the dialog believes the
+ * codes are saved and has none.
  *
  * HOW
  *
@@ -88,6 +92,10 @@ async function mountModal(answer: unknown) {
   await settle();
 
   return {
+    copy: async () => {
+      [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Codes kopieren'))!.click();
+      await settle();
+    },
     errors,
     generateBackupCodes,
     submit: (password = 'Passwort123!') => submits.at(-1)!({ password }),
@@ -138,6 +146,48 @@ describe('backup-code dialog error texts', () => {
 
     expect(modal.text()).toContain('abcde-12345');
     expect(modal.toasts).toEqual([]);
+    modal.unmount();
+  });
+});
+
+describe('backup-code dialog copy button', () => {
+  const CODES = { data: { backupCodes: ['abcde-12345', 'fghij-67890'] }, error: null };
+
+  function stubClipboard(clipboard: undefined | { writeText: (text: string) => Promise<void> }): void {
+    vi.stubGlobal('navigator', { clipboard });
+  }
+
+  it('reports the copy only once the clipboard has the codes', async () => {
+    let finish = (): void => {};
+    const writeText = vi.fn((_text: string) => new Promise<void>((resolve) => (finish = resolve)));
+    stubClipboard({ writeText });
+    const modal = await mountModal(CODES);
+    await modal.submit();
+
+    await modal.copy();
+    expect(writeText).toHaveBeenCalledWith('abcde-12345\nfghij-67890');
+    expect(modal.toasts).toEqual([]);
+
+    finish();
+    await settle();
+    expect(modal.toasts).toEqual([{ color: 'success', description: 'Backup-Codes wurden in die Zwischenablage kopiert', title: 'Kopiert' }]);
+    modal.unmount();
+  });
+
+  it.each([
+    ['the browser refuses', { writeText: () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')) }],
+    ['the page has no clipboard (no HTTPS)', undefined],
+  ])('shows an error and keeps the codes when %s', async (_case, clipboard) => {
+    stubClipboard(clipboard);
+    const modal = await mountModal(CODES);
+    await modal.submit();
+
+    await modal.copy();
+
+    expect(modal.toasts.map((toast) => toast.color)).toEqual(['error']);
+    expect(modal.toasts[0]?.description).toContain('nicht kopiert');
+    expect(modal.text()).toContain('abcde-12345');
+    expect(modal.errors).toEqual([]);
     modal.unmount();
   });
 });

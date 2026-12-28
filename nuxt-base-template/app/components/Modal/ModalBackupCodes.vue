@@ -50,8 +50,19 @@ const passwordState = reactive<{ password: string }>({ password: '' });
 // ============================================================================
 // Functions
 // ============================================================================
-function copyBackupCodes(): void {
-  navigator.clipboard.writeText(backupCodes.value.join('\n'));
+async function copyBackupCodes(): Promise<void> {
+  try {
+    // The browser may refuse, and without HTTPS there is no `navigator.clipboard`.
+    await navigator.clipboard.writeText(backupCodes.value.join('\n'));
+  } catch {
+    toast.add({
+      color: 'error',
+      description: 'Die Backup-Codes wurden nicht kopiert. Markiere sie und kopiere sie von Hand.',
+      title: 'Fehler',
+    });
+    return;
+  }
+
   toast.add({
     color: 'success',
     description: 'Backup-Codes wurden in die Zwischenablage kopiert',
