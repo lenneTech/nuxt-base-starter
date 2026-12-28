@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.8](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.7...v4.1.8) (2026-12-28)
+
+
+### Highlights for adopters
+
+* **Backup codes count as copied only once they are in the clipboard.** Up to 4.1.7 the dialog said "Kopiert" also when the browser refused, or the page had no clipboard without HTTPS. A project created from the template takes over `copyBackupCodes()` from `app/components/Modal/ModalBackupCodes.vue`.
+* **nuxt-extensions 4.1.8** adds `useLtConfirmLeave()`: it asks about unsaved input before signing out, while "save" still works. An app with `useLtUnsavedChanges()` calls it first in `handleLogout()`. Nothing else to change when you update: `"@lenne.tech/nuxt-extensions": "4.1.8"` and `pnpm install`.
+
+
+### Bug Fixes
+
+* **auth:** report backup codes as copied only once they are in the clipboard ([0aa795d](https://github.com/lenneTech/nuxt-base-starter/commit/0aa795d637715d6ad3a300333b37e68d12f728a9))
+* **deps:** @lenne.tech/nuxt-extensions 4.1.8 ([1d3a686](https://github.com/lenneTech/nuxt-base-starter/commit/1d3a686719e82c2e233f5a214ea5cc11fad7f218))
+* **deps:** node-forge 1.5.0 in the template lockfile ([0023e61](https://github.com/lenneTech/nuxt-base-starter/commit/0023e61392211a192647e05ddfd55b5cca21153a))
+
+
+### CI/CD
+
+* pin third-party actions, neutral example hosts in tests ([165607a](https://github.com/lenneTech/nuxt-base-starter/commit/165607a60499b84cca670edc146d87822d3868d9))
+
+
 ### [4.1.7](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.6...v4.1.7) (2026-12-28)
 
 
