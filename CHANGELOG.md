@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.5](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.4...v4.1.5) (2026-12-28)
+
+
+### Highlights for adopters
+
+* **Public pages and the built JS and CSS leave the Node server as Brotli or gzip**, with nuxt-extensions 4.1.5 and nothing to configure: `"@lenne.tech/nuxt-extensions": "4.1.5"` and `pnpm install`. Pages under `/app`, `/admin` and `/auth`, and answers to a request with a session or token cookie, an `Authorization` header or a token in the query, stay uncompressed (BREACH). **Check once:** a page elsewhere that shows personal data or carries a token in its path goes into `ltExtensions.htmlCompression.excludePaths`. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.5/migration-guides/4.1.5-compressed-delivery.md).
+* **`/llms.txt` and `/.well-known/ard.json` for AI assistants**, in production only. They and the sitemap take their pages from one list, `PUBLIC_PAGES` in `server/utils/public-pages.ts`; a test fails while a public page is missing there. Optional for an existing project. See the [guide](https://github.com/lenneTech/nuxt-base-starter/blob/v4.1.5/migration-guides/4.1.5-ai-assistant-files.md).
+* **better-auth and @better-auth/passkey 1.7.32.** Raise both together, and to the version your API runs.
+* **Overrides in `pnpm-workspace.yaml`:** targets tar 8.2.2 ([GHSA-q375-c72j-q2hj](https://github.com/isaacs/node-tar/security/advisories/GHSA-q375-c72j-q2hj), [GHSA-h4px-73qx-fmc4](https://github.com/isaacs/node-tar/security/advisories/GHSA-h4px-73qx-fmc4), low) and minimatch 11.0.28 (three medium advisories in minimatch's own list), and the key `postcss-selector-parser@<6.1.6` (GHSA-67xj-gfww-g738, moderate). `pnpm audit` does not report the tar and minimatch ones, so a project that carries these overrides raises them by hand.
+* **Dependencies:** vue-tsc 3.4.5 and a fresh lockfile. mongodb 7.10.1, @playwright/test 1.65.2, TypeScript 6.0.3 and @vueuse/nuxt 14.4.0 stay.
+
+
+### Features
+
+* **seo:** llms.txt and ard.json for AI assistants, one list of public pages ([cbc31b7](https://github.com/lenneTech/nuxt-base-starter/commit/cbc31b797523292c1c6c151e4f222fa8d9cba03e))
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.5, better-auth 1.7.32, vue-tsc 3.4.5 and a fresh lockfile ([41b6a7d](https://github.com/lenneTech/nuxt-base-starter/commit/41b6a7debb2a373459ed32337a80fbd2148ee0df))
+
+
 ### [4.1.4](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.3...v4.1.4) (2026-12-24)
 
 
