@@ -18,7 +18,7 @@ jobs:
       - name: Create release notes
         run: diff --changed-group-format='%>' --unchanged-group-format='' <( git show HEAD~1:CHANGELOG.md ) CHANGELOG.md > RELEASE_NOTES.md || true
 
-      - uses: ncipollo/release-action@v1
+      - uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           bodyFile: 'RELEASE_NOTES.md'
           token: ${{ secrets.GITHUB_TOKEN }}
