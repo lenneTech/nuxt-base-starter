@@ -334,7 +334,7 @@ composables (which talk to the `@lenne.tech/nest-server` 11.26.0+ AI module).
 | `useLtAiSettings()`            | `pages/app/settings/ai.vue` — the MCP confirmation switch (nuxt-extensions 1.22.0+, nest-server 12.3.0+)                                                                                      |
 | `useLtAiUsage()`               | `pages/app/settings/ai.vue`                                                                                                                                                                   |
 | `useLtAiAdmin()`               | `pages/app/admin/ai/*.vue` (CRUD for connections, budgets, slots, prompt-hints, preferences, interactions)                                                                                    |
-| `useLtList()`, `<LtDataTable>` | `pages/app/admin/ai/budgets.vue`. Build every list with them, not with an own table around `UTable`                                                                                           |
+| `useLtList()`, `<LtDataTable>` | `pages/app/admin/ai/budgets.vue`. For simple lists (search, sort, paging, selection). A complex table is the project's own, around `UTable`                                                   |
 | `useLtConfirm()`               | every page that deletes; `tests/unit/pages/delete-asks-first.test.ts` holds it for four of them                                                                                               |
 | `useLtUnsavedChanges()`        | not used here yet. For a page with a longer form: asks before unsaved input is lost                                                                                                           |
 
