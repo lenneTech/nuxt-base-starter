@@ -8,6 +8,7 @@ useHead({ title: 'KI-Verbindungs-Präferenzen' });
 definePageMeta({ ssr: false });
 
 const admin = useLtAiAdmin();
+const confirm = useLtConfirm();
 const toast = useToast();
 
 const preferences = ref<LtAiConnectionPreference[]>([]);
@@ -69,6 +70,9 @@ async function remove(pref: LtAiConnectionPreference): Promise<void> {
   if (!pref.id) {
     return;
   }
+  if (!(await confirm({ color: 'error', confirmLabel: 'Löschen', title: `Präferenz für ${pref.refId} löschen?` }))) {
+    return;
+  }
   try {
     await admin.deletePreference(pref.id);
     toast.add({ color: 'success', description: 'Präferenz gelöscht.', title: 'Erfolg' });
@@ -114,7 +118,7 @@ function connectionName(id: string): string {
             </p>
             <p class="text-xs text-muted">→ {{ connectionName(pref.connectionId) }}</p>
           </div>
-          <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" @click="remove(pref)" />
+          <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" :aria-label="`Präferenz für ${pref.refId} löschen`" @click="remove(pref)" />
         </div>
       </div>
     </UCard>

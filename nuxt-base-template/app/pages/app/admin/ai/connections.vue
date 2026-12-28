@@ -12,6 +12,7 @@ definePageMeta({ ssr: false });
 
 const admin = useLtAiAdmin();
 const overlay = useOverlay();
+const confirm = useLtConfirm();
 const toast = useToast();
 
 const connections = ref<LtAiConnection[]>([]);
@@ -57,6 +58,9 @@ async function detect(connection: LtAiConnection): Promise<void> {
 }
 
 async function remove(connection: LtAiConnection): Promise<void> {
+  if (!(await confirm({ color: 'error', confirmLabel: 'Löschen', title: `Verbindung „${connection.name}“ löschen?` }))) {
+    return;
+  }
   busyId.value = connection.id;
   try {
     await admin.deleteConnection(connection.id);
@@ -104,7 +108,7 @@ function cap(value?: boolean): string {
               <UButton size="sm" variant="ghost" icon="i-lucide-radar" :loading="busyId === conn.id" @click="detect(conn)" />
             </UTooltip>
             <UButton size="sm" variant="ghost" icon="i-lucide-pencil" @click="openModal(conn)" />
-            <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" :loading="busyId === conn.id" @click="remove(conn)" />
+            <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" :aria-label="`${conn.name} löschen`" :loading="busyId === conn.id" @click="remove(conn)" />
           </div>
         </div>
       </div>

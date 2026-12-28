@@ -53,6 +53,7 @@ const empty = defineComponent({ render: () => null });
 async function mount(component: Component, prompts: FakePrompt[] = []) {
   const loads: unknown[][] = [];
 
+  vi.stubGlobal('useLtConfirm', () => vi.fn(async () => true));
   vi.stubGlobal('ref', ref);
   vi.stubGlobal('computed', computed);
   vi.stubGlobal('reactive', reactive);

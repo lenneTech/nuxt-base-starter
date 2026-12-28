@@ -70,6 +70,7 @@ async function mountPage(
   vi.stubGlobal('computed', computed);
   vi.stubGlobal('onMounted', onMounted);
   vi.stubGlobal('useToast', () => ({ add: (toast: { color: string; description: string; title: string }) => toasts.push(toast) }));
+  vi.stubGlobal('useLtConfirm', () => vi.fn(async () => true));
   vi.stubGlobal('useOverlay', () => ({ create: createOverlay }));
   vi.stubGlobal('useLtErrorTranslation', () => ({ translateError: (message: string) => message }));
   vi.stubGlobal('useLtAuth', () => ({

@@ -10,6 +10,7 @@ useHead({ title: 'KI-Lern-Hinweise' });
 definePageMeta({ ssr: false });
 
 const admin = useLtAiAdmin();
+const confirm = useLtConfirm();
 const toast = useToast();
 
 const hints = ref<LtAiPromptHint[]>([]);
@@ -61,6 +62,9 @@ async function toggleEnabled(hint: LtAiPromptHint): Promise<void> {
 }
 
 async function remove(hint: LtAiPromptHint): Promise<void> {
+  if (!(await confirm({ color: 'error', confirmLabel: 'Löschen', description: hint.content, title: 'Hinweis löschen?' }))) {
+    return;
+  }
   try {
     await admin.deletePromptHint(hint.id);
     toast.add({ color: 'success', description: 'Hinweis gelöscht.', title: 'Erfolg' });
@@ -147,7 +151,7 @@ async function create(): Promise<void> {
           <div class="mt-2 flex gap-2">
             <UButton size="sm" color="success" icon="i-lucide-check" @click="setStatus(hint, 'approved')"> Freigeben </UButton>
             <UButton size="sm" variant="ghost" color="error" icon="i-lucide-x" @click="setStatus(hint, 'rejected')"> Ablehnen </UButton>
-            <UButton size="sm" variant="ghost" icon="i-lucide-trash" @click="remove(hint)" />
+            <UButton size="sm" variant="ghost" icon="i-lucide-trash" aria-label="Hinweis löschen" @click="remove(hint)" />
           </div>
         </div>
       </div>
@@ -171,7 +175,7 @@ async function create(): Promise<void> {
             <USwitch :model-value="hint.enabled !== false" size="sm" @update:model-value="toggleEnabled(hint)" />
             <UButton v-if="hint.status !== 'approved'" size="sm" variant="ghost" color="success" icon="i-lucide-check" @click="setStatus(hint, 'approved')" />
             <UButton v-if="hint.status !== 'rejected'" size="sm" variant="ghost" color="error" icon="i-lucide-x" @click="setStatus(hint, 'rejected')" />
-            <UButton size="sm" variant="ghost" icon="i-lucide-trash" @click="remove(hint)" />
+            <UButton size="sm" variant="ghost" icon="i-lucide-trash" aria-label="Hinweis löschen" @click="remove(hint)" />
           </div>
         </div>
       </div>

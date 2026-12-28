@@ -526,9 +526,10 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // Structure: div.py-3 > [name div] + UButton(Löschen)
     const passkeyRow = page.locator('div.py-3').filter({ hasText: 'E2E-Fingerprint' });
     await passkeyRow.getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('alertdialog', { name: 'E2E-Fingerprint löschen?' }).getByRole('button', { name: 'Löschen' }).click();
 
-    // Verify passkey is removed
-    await expect(page.getByText('E2E-Fingerprint')).not.toBeVisible({ timeout: 10000 });
+    // The row, not the name anywhere on the page: the closing dialog still shows it for a moment
+    await expect(passkeyRow).toHaveCount(0, { timeout: 10000 });
     runLog('  Passkey "E2E-Fingerprint" deleted');
 
     // New backup codes, with the password. The dialog's form once had no state: UForm validated

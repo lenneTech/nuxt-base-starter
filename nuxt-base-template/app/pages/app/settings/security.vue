@@ -23,6 +23,7 @@ interface Passkey {
 // Composables
 // ============================================================================
 const toast = useToast();
+const confirm = useLtConfirm();
 const overlay = useOverlay();
 const { features, fetchFeatures, is2FAEnabled, registerPasskey, setUser, twoFactor, user } = useLtAuth();
 const authClient = useLtAuthClient();
@@ -142,7 +143,17 @@ async function addPasskey(): Promise<void> {
   }
 }
 
-async function deletePasskey(id: string): Promise<void> {
+async function deletePasskey(id: string, name?: string): Promise<void> {
+  if (
+    !(await confirm({
+      color: 'error',
+      confirmLabel: 'Löschen',
+      description: 'Danach kannst du dich mit diesem Passkey nicht mehr anmelden.',
+      title: `${name || 'Unbenannter Passkey'} löschen?`,
+    }))
+  ) {
+    return;
+  }
   passkeyLoading.value = true;
 
   try {
@@ -518,7 +529,7 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
                   <p class="text-xs text-muted">Erstellt am {{ new Date(passkey.createdAt).toLocaleDateString('de-DE') }}</p>
                 </div>
               </div>
-              <UButton variant="outline" color="error" icon="i-lucide-trash" size="sm" :loading="passkeyLoading" @click="deletePasskey(passkey.id)">Löschen</UButton>
+              <UButton variant="outline" color="error" icon="i-lucide-trash" size="sm" :loading="passkeyLoading" @click="deletePasskey(passkey.id, passkey.name)">Löschen</UButton>
             </div>
           </div>
         </template>

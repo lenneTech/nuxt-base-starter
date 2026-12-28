@@ -13,6 +13,7 @@ useHead({ title: 'KI-Vorlagen' });
 definePageMeta({ ssr: false });
 
 const { user } = useLtAuth();
+const confirm = useLtConfirm();
 const toast = useToast();
 const { create, error, load, loading, remove, prompts, update } = useLtAiPrompts();
 
@@ -89,6 +90,9 @@ async function save(): Promise<void> {
 }
 
 async function onDelete(s: LtAiPrompt): Promise<void> {
+  if (!(await confirm({ color: 'error', confirmLabel: 'Löschen', title: `Vorlage „${s.name}“ löschen?` }))) {
+    return;
+  }
   try {
     await remove(s.id);
     toast.add({ color: 'success', description: 'Vorlage gelöscht.', title: 'Erfolg' });

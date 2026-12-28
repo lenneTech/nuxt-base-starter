@@ -3,15 +3,20 @@
 // Admin: AI budget limits (per user/tenant token & prompt caps).
 // ============================================================================
 import type { LtAiBudgetLimit } from '@lenne.tech/nuxt-extensions';
+import type { TableColumn } from '@nuxt/ui';
 
 useHead({ title: 'KI-Budgets' });
 definePageMeta({ ssr: false });
 
 const admin = useLtAiAdmin();
+const confirm = useLtConfirm();
 const toast = useToast();
 
 const limits = ref<LtAiBudgetLimit[]>([]);
 const loading = ref(false);
+const loadError = ref<unknown>();
+// All limits are here, so the browser searches and sorts. With many rows, let the API do it: `fetch`
+const list = useLtList<LtAiBudgetLimit>({ data: limits, error: loadError, loading, searchKeys: ['scope', 'refId', 'period'], sort: { column: 'refId', direction: 'asc' } });
 const saving = ref(false);
 
 const scopeItems = [
@@ -24,6 +29,22 @@ const periodItems = [
   { label: 'Ohne Reset', value: 'none' },
 ];
 
+// Search and sort use what the columns show, not the raw value
+const columns: TableColumn<LtAiBudgetLimit>[] = [
+  { accessorFn: (limit) => labelOf(scopeItems, limit.scope), enableSorting: true, header: 'Bereich', id: 'scope' },
+  { accessorKey: 'refId', enableSorting: true, header: 'Referenz-ID' },
+  { accessorFn: (limit) => limit.maxTokens || Number.MAX_SAFE_INTEGER, cell: ({ row }) => amount(row.original.maxTokens), enableSorting: true, header: 'Tokens', id: 'maxTokens' },
+  {
+    accessorFn: (limit) => limit.maxPrompts || Number.MAX_SAFE_INTEGER,
+    cell: ({ row }) => amount(row.original.maxPrompts),
+    enableSorting: true,
+    header: 'Anfragen',
+    id: 'maxPrompts',
+  },
+  { accessorFn: (limit) => labelOf(periodItems, limit.period), enableSorting: true, header: 'Zeitraum', id: 'period' },
+  { header: '', id: 'actions' },
+];
+
 const form = reactive<LtAiBudgetLimit>({ maxPrompts: undefined, maxTokens: undefined, period: 'day', refId: '', scope: 'user' });
 
 onMounted(load);
@@ -32,8 +53,9 @@ async function load(): Promise<void> {
   loading.value = true;
   try {
     limits.value = await admin.listBudgetLimits();
+    loadError.value = undefined;
   } catch (err) {
-    toast.add({ color: 'error', description: (err as Error).message, title: 'Fehler' });
+    loadError.value = err;
   } finally {
     loading.value = false;
   }
@@ -63,6 +85,16 @@ async function remove(limit: LtAiBudgetLimit): Promise<void> {
   if (!limit.id) {
     return;
   }
+  if (
+    !(await confirm({
+      color: 'error',
+      confirmLabel: 'Löschen',
+      description: 'Danach gilt für Nutzer oder Tenant kein eigenes Limit mehr.',
+      title: `Limit für ${limit.refId} löschen?`,
+    }))
+  ) {
+    return;
+  }
   try {
     await admin.deleteBudgetLimit(limit.id);
     toast.add({ color: 'success', description: 'Budget gelöscht.', title: 'Erfolg' });
@@ -70,6 +102,14 @@ async function remove(limit: LtAiBudgetLimit): Promise<void> {
   } catch (err) {
     toast.add({ color: 'error', description: (err as Error).message, title: 'Fehler' });
   }
+}
+
+function amount(value?: number): string {
+  return value ? value.toLocaleString('de-DE') : 'unbegrenzt';
+}
+
+function labelOf(items: { label: string; value: string }[], value?: string): string {
+  return items.find((item) => item.value === value)?.label ?? '';
 }
 </script>
 
@@ -94,17 +134,15 @@ async function remove(limit: LtAiBudgetLimit): Promise<void> {
 
     <UCard>
       <template #header><h2 class="font-semibold">Bestehende Limits</h2></template>
-      <div v-if="loading" class="py-8 text-center text-muted"><UIcon name="i-lucide-loader-circle" class="size-6 animate-spin" /></div>
-      <p v-else-if="!limits.length" class="py-8 text-center text-muted">Keine Limits konfiguriert.</p>
-      <div v-else class="divide-y">
-        <div v-for="limit in limits" :key="limit.id" class="flex items-center justify-between py-3">
-          <div>
-            <p class="font-medium">{{ limit.scope === 'user' ? 'Nutzer' : 'Tenant' }} · {{ limit.refId }}</p>
-            <p class="text-xs text-muted">{{ limit.maxTokens || '∞' }} Tokens · {{ limit.maxPrompts || '∞' }} Anfragen · {{ limit.period }}</p>
-          </div>
-          <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" @click="remove(limit)" />
-        </div>
-      </div>
+      <LtDataTable caption="Bestehende Limits" :columns="columns" :labels="{ empty: 'Keine Limits konfiguriert.' }" :list="list">
+        <template #error="{ error }">
+          {{ (error as Error).message }}
+          <UButton color="neutral" label="Erneut versuchen" size="sm" variant="outline" @click="load" />
+        </template>
+        <template #actions-cell="{ row }">
+          <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" :aria-label="`Limit für ${row.original.refId} löschen`" @click="remove(row.original)" />
+        </template>
+      </LtDataTable>
     </UCard>
   </div>
 </template>

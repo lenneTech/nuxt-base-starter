@@ -12,6 +12,7 @@ useHead({ title: 'KI-Slots' });
 definePageMeta({ ssr: false });
 
 const admin = useLtAiAdmin();
+const confirm = useLtConfirm();
 const toast = useToast();
 
 const slots = ref<LtAiEffectiveSlot[]>([]);
@@ -106,6 +107,9 @@ async function reset(s: LtAiEffectiveSlot): Promise<void> {
 
 async function remove(s: LtAiEffectiveSlot): Promise<void> {
   if (!s.id) return;
+  if (!(await confirm({ color: 'error', confirmLabel: 'Löschen', description: 'Der Slot lässt sich nicht wiederherstellen.', title: `Slot „${s.key}“ löschen?` }))) {
+    return;
+  }
   try {
     await admin.deleteSlot(s.id);
     toast.add({ color: 'success', description: 'Slot gelöscht.', title: 'Erfolg' });
