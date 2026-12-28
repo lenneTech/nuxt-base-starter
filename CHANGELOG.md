@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.7](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.6...v4.1.7) (2026-12-28)
+
+
+### Highlights for adopters
+
+* **`<LtDataTable>` is for simple lists** (search, sort, paging, selection). The template's `CLAUDE.md` asked for it in every list since 4.1.6; a complex table is the project's own, around `UTable`. A project created from 4.1.6 takes over that line in its `CLAUDE.md`; an existing table stays as it is.
+* **nuxt-extensions 4.1.7** fixes two type errors of `<LtDataTable>` in projects with a vendored core, and "Try again" in a list that brings its own `data` (pass `refresh`). Nothing to change when you update: `"@lenne.tech/nuxt-extensions": "4.1.7"` and `pnpm install`.
+
+
+### Bug Fixes
+
+* **deps:** @lenne.tech/nuxt-extensions 4.1.7 ([3d49249](https://github.com/lenneTech/nuxt-base-starter/commit/3d492499964a595de60d6d38231c5e7ee6ee0788))
+
+
 ### [4.1.6](https://github.com/lenneTech/nuxt-base-starter/compare/v4.1.5...v4.1.6) (2026-12-28)
 
 
