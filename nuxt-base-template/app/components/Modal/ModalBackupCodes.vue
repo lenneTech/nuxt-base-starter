@@ -108,7 +108,7 @@ function handleClose(): void {
     <template #body>
       <div class="space-y-4">
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-key" class="size-6 text-warning" />
+          <UIcon name="i-lucide-key" class="size-6 shrink-0 text-warning" />
           <p class="text-sm text-muted">Bewahre diese Codes sicher auf. Jeder Code kann nur einmal verwendet werden.</p>
         </div>
 

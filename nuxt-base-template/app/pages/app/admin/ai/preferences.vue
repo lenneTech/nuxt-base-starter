@@ -110,15 +110,15 @@ function connectionName(id: string): string {
       <div v-if="loading" class="py-8 text-center text-muted"><UIcon name="i-lucide-loader-circle" class="size-6 animate-spin" /></div>
       <p v-else-if="!preferences.length" class="py-8 text-center text-muted">Keine Präferenzen konfiguriert.</p>
       <div v-else class="divide-y">
-        <div v-for="pref in preferences" :key="pref.id" class="flex items-center justify-between py-3">
-          <div>
+        <div v-for="pref in preferences" :key="pref.id" class="flex items-center justify-between gap-3 py-3">
+          <div class="wrap-anywhere">
             <p class="font-medium">
               {{ pref.scope === 'user' ? 'Nutzer' : 'Tenant' }} · {{ pref.refId }}
               <UBadge v-if="pref.enforced" size="sm" color="warning" variant="subtle">erzwungen</UBadge>
             </p>
             <p class="text-xs text-muted">→ {{ connectionName(pref.connectionId) }}</p>
           </div>
-          <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash" :aria-label="`Präferenz für ${pref.refId} löschen`" @click="remove(pref)" />
+          <UButton class="shrink-0" size="sm" variant="ghost" color="error" icon="i-lucide-trash" :aria-label="`Präferenz für ${pref.refId} löschen`" @click="remove(pref)" />
         </div>
       </div>
     </UCard>

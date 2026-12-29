@@ -410,7 +410,7 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
     <UCard v-if="twoFactorAvailable">
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-shield-check" class="size-6 text-primary" />
+          <UIcon name="i-lucide-shield-check" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">Zwei-Faktor-Authentifizierung</h2>
             <p class="text-sm text-muted">Zusätzliche Sicherheit für dein Konto</p>
@@ -510,7 +510,7 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
     <UCard v-if="passkeyAvailable">
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-fingerprint" class="size-6 text-primary" />
+          <UIcon name="i-lucide-fingerprint" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">Passkeys</h2>
             <p class="text-sm text-muted">Passwortlose Anmeldung mit biometrischen Daten</p>
@@ -521,15 +521,17 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
       <div class="space-y-4">
         <template v-if="passkeys.length > 0">
           <div class="divide-y">
-            <div v-for="passkey in passkeys" :key="passkey.id" class="flex items-center justify-between py-3">
+            <div v-for="passkey in passkeys" :key="passkey.id" class="flex items-center justify-between gap-3 py-3">
               <div class="flex items-center gap-3">
-                <UIcon name="i-lucide-key" class="size-5 text-muted" />
-                <div>
+                <UIcon name="i-lucide-key" class="size-5 shrink-0 text-muted" />
+                <div class="wrap-anywhere">
                   <p class="font-medium">{{ passkey.name || 'Unbenannter Passkey' }}</p>
                   <p class="text-xs text-muted">Erstellt am {{ new Date(passkey.createdAt).toLocaleDateString('de-DE') }}</p>
                 </div>
               </div>
-              <UButton variant="outline" color="error" icon="i-lucide-trash" size="sm" :loading="passkeyLoading" @click="deletePasskey(passkey.id, passkey.name)">Löschen</UButton>
+              <UButton class="shrink-0" variant="outline" color="error" icon="i-lucide-trash" size="sm" :loading="passkeyLoading" @click="deletePasskey(passkey.id, passkey.name)"
+                >Löschen</UButton
+              >
             </div>
           </div>
         </template>
@@ -575,7 +577,7 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
     <UCard>
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-user" class="size-6 text-primary" />
+          <UIcon name="i-lucide-user" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">Kontoinformationen</h2>
             <p class="text-sm text-muted">Deine Kontodaten</p>
@@ -584,16 +586,16 @@ async function verifyTotp(payload: FormSubmitEvent<TotpSchema>): Promise<void> {
       </template>
 
       <div class="space-y-3">
-        <div class="flex justify-between">
-          <span class="text-muted">E-Mail</span>
-          <span class="font-medium">{{ user?.email }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">E-Mail</span>
+          <span class="text-end font-medium wrap-anywhere">{{ user?.email }}</span>
         </div>
-        <div class="flex justify-between">
-          <span class="text-muted">Name</span>
-          <span class="font-medium">{{ user?.name || '-' }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">Name</span>
+          <span class="text-end font-medium wrap-anywhere">{{ user?.name || '-' }}</span>
         </div>
-        <div class="flex justify-between">
-          <span class="text-muted">E-Mail verifiziert</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">E-Mail verifiziert</span>
           <UBadge :color="user?.emailVerified ? 'success' : 'warning'">
             {{ user?.emailVerified ? 'Ja' : 'Nein' }}
           </UBadge>

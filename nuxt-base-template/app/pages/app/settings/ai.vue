@@ -56,7 +56,7 @@ function pct(used: number, max?: number): number {
     <UCard>
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-plug" class="size-6 text-primary" />
+          <UIcon name="i-lucide-plug" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">KI-Verbindung</h2>
             <p class="text-sm text-muted">Deine Standard-Verbindung für Anfragen</p>
@@ -67,20 +67,20 @@ function pct(used: number, max?: number): number {
       <div class="space-y-3">
         <UAlert v-if="locked" color="info" variant="subtle" icon="i-lucide-lock" description="Die Verbindung ist vorgegeben und kann nicht geändert werden." />
         <p v-if="!connections.length" class="py-4 text-center text-muted">Keine KI-Verbindung verfügbar.</p>
-        <div v-for="conn in connections" :key="conn.id" class="flex items-center justify-between py-2">
+        <div v-for="conn in connections" :key="conn.id" class="flex items-center justify-between gap-3 py-2">
           <div class="flex items-center gap-3">
             <UIcon
               :name="conn.id === selected?.id ? 'i-lucide-check-circle' : 'i-lucide-circle'"
-              class="size-5"
+              class="size-5 shrink-0"
               :class="conn.id === selected?.id ? 'text-primary' : 'text-muted'"
             />
-            <div>
+            <div class="wrap-anywhere">
               <p class="font-medium">{{ conn.name || conn.id }}</p>
               <p class="text-xs text-muted">{{ conn.model }}<span v-if="conn.isDefault"> · Standard</span></p>
             </div>
           </div>
-          <UButton v-if="conn.id !== selected?.id" size="sm" variant="outline" :disabled="locked" @click="choose(conn.id)"> Auswählen </UButton>
-          <UBadge v-else color="primary" variant="subtle">Aktiv</UBadge>
+          <UButton v-if="conn.id !== selected?.id" class="shrink-0" size="sm" variant="outline" :disabled="locked" @click="choose(conn.id)"> Auswählen </UButton>
+          <UBadge v-else class="shrink-0" color="primary" variant="subtle">Aktiv</UBadge>
         </div>
       </div>
     </UCard>
@@ -89,7 +89,7 @@ function pct(used: number, max?: number): number {
     <UCard v-if="mcp">
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-shield-check" class="size-6 text-primary" />
+          <UIcon name="i-lucide-shield-check" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">MCP-Rückfrage</h2>
             <p class="text-sm text-muted">Für KI-Clients wie Claude Desktop oder Claude Code, die über MCP in deinem Namen arbeiten</p>
@@ -127,7 +127,7 @@ function pct(used: number, max?: number): number {
     <UCard>
       <template #header>
         <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-gauge" class="size-6 text-primary" />
+          <UIcon name="i-lucide-gauge" class="size-6 shrink-0 text-primary" />
           <div>
             <h2 class="font-semibold">Verbrauch</h2>
             <p class="text-sm text-muted">Dein Token-Kontingent im aktuellen Zeitraum</p>

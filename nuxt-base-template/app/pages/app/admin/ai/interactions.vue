@@ -29,12 +29,12 @@ async function load(): Promise<void> {
 
 <template>
   <div class="mx-auto px-4 max-w-4xl space-y-6">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold">KI-Audit-Log</h1>
         <p class="text-muted">Protokollierte Prompt-Läufe (nur bei aktiviertem Audit).</p>
       </div>
-      <UButton variant="outline" icon="i-lucide-refresh-cw" :loading="loading" @click="load"> Aktualisieren </UButton>
+      <UButton class="shrink-0" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" @click="load"> Aktualisieren </UButton>
     </div>
 
     <UCard>

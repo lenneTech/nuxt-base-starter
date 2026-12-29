@@ -41,7 +41,7 @@ async function handleSignOut(): Promise<void> {
 <template>
   <div class="mx-auto max-w-4xl px-4 py-8">
     <!-- Welcome Header -->
-    <div class="mb-8">
+    <div class="mb-8 wrap-anywhere">
       <h1 class="text-3xl font-bold">Willkommen{{ user?.name ? `, ${user.name}` : '' }}!</h1>
       <p class="mt-2 text-muted">
         {{ user?.email }}
@@ -76,16 +76,16 @@ async function handleSignOut(): Promise<void> {
       </template>
 
       <div class="space-y-3">
-        <div class="flex justify-between">
-          <span class="text-muted">Name</span>
-          <span class="font-medium">{{ user?.name || '-' }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">Name</span>
+          <span class="text-end font-medium wrap-anywhere">{{ user?.name || '-' }}</span>
         </div>
-        <div class="flex justify-between">
-          <span class="text-muted">E-Mail</span>
-          <span class="font-medium">{{ user?.email || '-' }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">E-Mail</span>
+          <span class="text-end font-medium wrap-anywhere">{{ user?.email || '-' }}</span>
         </div>
-        <div class="flex justify-between">
-          <span class="text-muted">E-Mail verifiziert</span>
+        <div class="flex justify-between gap-4">
+          <span class="shrink-0 text-muted">E-Mail verifiziert</span>
           <UBadge :color="user?.emailVerified ? 'success' : 'warning'">
             {{ user?.emailVerified ? 'Ja' : 'Nein' }}
           </UBadge>

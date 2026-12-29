@@ -80,12 +80,12 @@ function cap(value?: boolean): string {
 
 <template>
   <div class="mx-auto px-4 max-w-4xl space-y-6">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold">KI-Verbindungen</h1>
         <p class="text-muted">Verwalte die LLM-Verbindungen. Fähigkeiten werden bei leerer Angabe automatisch erkannt.</p>
       </div>
-      <UButton icon="i-lucide-plus" @click="openModal()"> Verbindung hinzufügen </UButton>
+      <UButton class="shrink-0" icon="i-lucide-plus" @click="openModal()"> Verbindung hinzufügen </UButton>
     </div>
 
     <UCard>
