@@ -24,6 +24,9 @@ const apiBase = import.meta.dev ? '/api/iam' : `${runtimeConfig.public.apiUrl ||
 /** Covers "never existed" and "expired" alike — Better Auth answers both the same way. */
 const LINK_DEAD_MESSAGE = 'Dieser Link ist nicht (mehr) gültig. Bitte fordere einen neuen an.';
 
+/** The refused link belongs to a change of the address: only starting that change again helps. Same wording as in the Angular starter. */
+const EMAIL_CHANGE_MESSAGE = 'Dieser Link gehört zu einer Adressänderung. Bitte starte die Änderung in deinem Profil neu.';
+
 const SEND_FAILED_MESSAGE = 'Die E-Mail konnte nicht gesendet werden. Bitte versuche es später erneut.';
 
 /**
@@ -94,6 +97,16 @@ const resendByToken = ref(false);
  * never travels. Set only after the server said the link is dead, and only while the API takes it.
  */
 const deadToken = ref('');
+
+/**
+ * The refused link belongs to a change of the address (Better Auth's `user.changeEmail`), and the
+ * API sends no new mail for it (`reason: 'EMAIL_CHANGE'`, nest-server 12.24.6+). The page then offers
+ * none either, not even to a typed address: that mail would confirm the address the user is leaving.
+ */
+const emailChange = ref(false);
+
+/** Takes the focus when the pressed button disappears, so keyboard and screen reader stay on the page. */
+const errorHeading = ref<HTMLElement | null>(null);
 
 /** The address a new mail went to, as the server masked it (`k***@example.com`). */
 const maskedEmail = ref('');
@@ -206,16 +219,27 @@ async function resendToTypedAddress(event: FormSubmitEvent<AddressSchema>): Prom
  * Ask the API to mail the address the refused token belongs to (nest-server 12.6.0+).
  *
  * The answer is the same whether a mail went out or not: an account that is verified already gets
- * none, and the page cannot tell. It says so in the message instead of promising a mail.
+ * none, and the page cannot tell. It says so in the message instead of promising a mail. The one
+ * exception is the link of an address change, which the API names (`reason`, nest-server 12.24.6+).
  */
 async function resendWithToken(): Promise<void> {
   resending.value = true;
 
   try {
-    const answer = await $fetch<{ email: null | string; success: boolean }>(`${apiBase}/resend-verification-email`, {
+    const answer = await $fetch<{ email: null | string; reason?: string; success: boolean }>(`${apiBase}/resend-verification-email`, {
       body: { token: deadToken.value },
       method: 'POST',
     });
+
+    if (answer?.reason === 'EMAIL_CHANGE') {
+      deadToken.value = '';
+      emailChange.value = true;
+      verifyError.value = EMAIL_CHANGE_MESSAGE;
+      rememberPage();
+      toast.add({ color: 'error', description: EMAIL_CHANGE_MESSAGE, title: 'Keine E-Mail gesendet' });
+      errorHeading.value?.focus();
+      return;
+    }
 
     if (!answer?.email) {
       // The API cannot read this token at all, so there is no address to mail. Ask for it.
@@ -316,16 +340,18 @@ function isSealed(value: string): boolean {
 }
 
 /**
- * Note in this history entry what a reload needs: the address, the outcome of an accepted link, and
- * the token of a refused one. Only a sealed token: a readable one would put the address and the user
- * id into the entry, and a reload then falls back to the address the page knows.
+ * Note in this history entry what a reload needs: the address, the outcome of an accepted link,
+ * whether a refused one belongs to an address change, and the token of any other refused one. Only a
+ * sealed token: a readable one would put the address and the user id into the entry, and a reload
+ * then falls back to the address the page knows.
  *
  * `history.replaceState` is safe here, unlike for the token in the URL: the URL stays the one the
  * router already holds, and vue-router merges `history.state` whenever it rewrites this entry.
  */
 function rememberPage(): void {
   const keptToken = isSealed(deadToken.value) ? deadToken.value : '';
-  window.history.replaceState({ ...window.history.state, ...verifyEmailState(email.value, { deadToken: keptToken, verified: verified.value }) }, '');
+  const memory = verifyEmailState(email.value, { deadToken: keptToken, emailChange: emailChange.value, verified: verified.value });
+  window.history.replaceState({ ...window.history.state, ...memory }, '');
 }
 
 function startCooldown(seconds: number): void {
@@ -365,6 +391,10 @@ onMounted(async () => {
   } else if (remembered.verified) {
     // A reload after the link was accepted: the token has left the URL, the outcome has not.
     verified.value = true;
+  } else if (remembered.emailChange) {
+    // A reload after the API said that the link belongs to a change of the address.
+    emailChange.value = true;
+    verifyError.value = EMAIL_CHANGE_MESSAGE;
   } else if (remembered.deadToken) {
     // A reload after the link was refused: offer the new mail again, without asking the server
     // a second time about a token it already refused.
@@ -411,7 +441,7 @@ onUnmounted(() => {
       <template v-if="verifyError">
         <UIcon name="i-lucide-x-circle" class="size-16 text-error" />
         <div class="text-center">
-          <h1 class="text-xl font-semibold">Verifizierung fehlgeschlagen</h1>
+          <h1 ref="errorHeading" class="text-xl font-semibold outline-none" tabindex="-1">Verifizierung fehlgeschlagen</h1>
           <p class="mt-2 text-sm text-muted">{{ verifyError }}</p>
         </div>
       </template>
@@ -447,14 +477,14 @@ onUnmounted(() => {
 
       <div class="flex w-full flex-col gap-3">
         <!-- Fallback: no address known, and no token the API takes instead -->
-        <UForm v-if="resendMode === 'typed'" :schema="addressSchema" :state="addressForm" class="flex flex-col gap-3" @submit="resendToTypedAddress">
+        <UForm v-if="!emailChange && resendMode === 'typed'" :schema="addressSchema" :state="addressForm" class="flex flex-col gap-3" @submit="resendToTypedAddress">
           <UFormField label="E-Mail-Adresse" name="email">
             <UInput v-model="addressForm.email" autocomplete="email" class="w-full" placeholder="name@beispiel.de" type="email" />
           </UFormField>
           <UButton block :disabled="resendCooldown > 0" :loading="resending" type="submit">{{ resendLabel }}</UButton>
         </UForm>
         <UButton
-          v-else
+          v-else-if="!emailChange"
           block
           :color="resendCooldown > 0 ? 'neutral' : 'primary'"
           :disabled="resendCooldown > 0"

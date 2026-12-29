@@ -951,7 +951,10 @@ answered. A refused token stays in the history entry (`deadToken`) only when it 
 JWE): a readable token from a mail sent before 12.6.0 names the address and the user id, and a 5xx
 says nothing about the link. Without the flag the page sends to the address it knows, and without
 one it asks for it in a field; the typed address stays in the form, neither in the URL nor in the
-history entry.
+history entry. One answer means that no mail went out: `reason: 'EMAIL_CHANGE'` (nest-server 12.24.6+,
+only in projects with Better Auth's `user.changeEmail`). The link belongs to a change of the address, so
+the page asks the user to start that change again and offers no mail, also after a reload (`emailChange`
+in the history entry). Same wording as in the Angular starter.
 `tests/unit/pages/auth-verify-email.test.ts` pins every way; the E2E helper finds tokens of both log
 formats (`UserKey` from 12.6.0 on, the readable JWT before).
 

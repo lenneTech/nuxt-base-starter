@@ -196,6 +196,7 @@ async function mountPage(options: Options = {}) {
   app.config.errorHandler = (err) => errors.push(err);
 
   const root = document.createElement('div');
+  document.body.append(root); // only a connected element takes the focus
   app.mount(root);
   await settle();
 
@@ -218,7 +219,10 @@ async function mountPage(options: Options = {}) {
     sendVerificationEmail,
     text: () => root.textContent ?? '',
     toasts,
-    unmount: () => app.unmount(),
+    unmount: () => {
+      app.unmount();
+      root.remove();
+    },
     verifyEmail,
   };
 }
@@ -253,7 +257,7 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
 
   it('keeps the refused token in the history entry, and a reload offers the new mail without asking again', async () => {
     const first = await mountPage({ features: BY_TOKEN, query: { token: SEALED }, verify: REFUSED });
-    expect(first.memory()).toEqual({ deadToken: SEALED, email: '', verified: false });
+    expect(first.memory()).toEqual({ deadToken: SEALED, email: '', emailChange: false, verified: false });
     const state = window.history.state as Record<string, unknown>;
     first.unmount();
 
@@ -284,6 +288,46 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
     expect(JSON.stringify(window.history.state)).not.toContain('max@test.com');
     expect(page.form()).toBeDefined();
     page.unmount();
+  });
+
+  // nest-server 12.24.6+, in projects with Better Auth's `user.changeEmail`. No mail goes out, so the
+  // page must not say so, and a mail to a known address would confirm the one the user is leaving.
+  it.each([
+    ['knows no address', { token: SEALED }],
+    ['knows the address', { email: 'max@test.com', token: SEALED }],
+  ])('reports no mail for the link of an address change and offers none, when the page %s', async (_label, query) => {
+    const message = 'Dieser Link gehört zu einer Adressänderung. Bitte starte die Änderung in deinem Profil neu.';
+    const expectNoOffer = (page: Awaited<ReturnType<typeof mountPage>>) => {
+      expect(page.errors).toEqual([]);
+      expect(page.text()).toContain(message);
+      expect(page.text()).not.toContain('m***@test.com');
+      expect(page.form()).toBeUndefined();
+      expect(page.root.querySelector('button')).toBeNull();
+      expect(page.text()).toContain('Zurück zur Anmeldung');
+    };
+    const page = await mountPage({
+      features: BY_TOKEN,
+      query,
+      resend: () => ({ email: 'm***@test.com', reason: 'EMAIL_CHANGE', success: true }),
+      verify: REFUSED,
+    });
+
+    await page.clickResend();
+
+    expect(page.resendRequests()).toHaveLength(1);
+    expect(page.toasts).toEqual([{ color: 'error', description: message, title: 'Keine E-Mail gesendet' }]);
+    expect(page.memory()).toMatchObject({ deadToken: '', emailChange: true });
+    expectNoOffer(page);
+    // The pressed button is gone, so the focus moves to the heading.
+    expect(document.activeElement?.textContent).toBe('Verifizierung fehlgeschlagen');
+    const state = window.history.state as Record<string, unknown>;
+    page.unmount();
+
+    // A reload finds neither the token nor a reason to offer a mail.
+    const reloaded = await mountPage({ features: BY_TOKEN, state });
+    expect(reloaded.verifyEmail).not.toHaveBeenCalled();
+    expectNoOffer(reloaded);
+    reloaded.unmount();
   });
 
   it('shows only the address the API masked, never one read from the token', async () => {
@@ -353,7 +397,7 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
     const page = await mountPage({ features: BY_TOKEN, query: { token: SEALED } });
 
     expect(page.text()).toContain('E-Mail bestätigt');
-    expect(page.memory()).toEqual({ deadToken: '', email: '', verified: true });
+    expect(page.memory()).toEqual({ deadToken: '', email: '', emailChange: false, verified: true });
     page.unmount();
   });
 });
@@ -368,7 +412,7 @@ describe('verify-email against a server before 12.6.0 (no resend by token)', () 
     const page = await mountPage({ query: { email: 'max@test.com', token: linkToken }, verify: REFUSED });
 
     expect(page.route.query).toEqual({});
-    expect(page.memory()).toEqual({ deadToken: '', email: 'max@test.com', verified: false });
+    expect(page.memory()).toEqual({ deadToken: '', email: 'max@test.com', emailChange: false, verified: false });
     expect(page.form()).toBeUndefined();
     await page.clickResend();
 
