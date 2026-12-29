@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "lint-staged": "17.7.1",
-    "oxfmt": "0.84.0"
+    "oxfmt": "0.85.0"
   },
   "lint-staged": {
     "*.{md,mjs,json,jsonc,yml,yaml}": "oxfmt --disable-nested-config --no-error-on-unmatched-pattern"

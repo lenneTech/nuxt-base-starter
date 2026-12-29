@@ -48,14 +48,13 @@ export default defineNuxtConfig({
   // ============================================================================
   // Bug Reporting (Linear Integration via @lenne.tech/bug.lt)
   // ============================================================================
-  // @ts-ignore bug.lt module has no type declarations
   bug: {
     // Module options are frozen at build time, so the reporter widget is a BUILD
     // choice: the image built without NUXT_PUBLIC_APP_ENV stays production and
     // ships no widget, while a staging image built with NUXT_PUBLIC_APP_ENV set
-    // (see Dockerfile builder ARG) enables it. A running container cannot toggle
-    // this — bug.lt returns early on `enabled: false` and never registers the
-    // runtimeConfig it would need to re-enable at runtime.
+    // (see Dockerfile builder ARG) enables it. A running container cannot turn it
+    // on: `enabled: false` leaves the module out of the build. An image that ships
+    // it can turn it off with NUXT_PUBLIC_BUG_LT_ENABLED=false (bug.lt 1.7.0+).
     enabled: appEnv !== 'production',
     linearApiKey: process.env.NUXT_LINEAR_API_KEY,
     linearProjectName: process.env.NUXT_LINEAR_PROJECT_NAME,
@@ -510,7 +509,7 @@ export default defineNuxtConfig({
       // `app/plugins/plausible.client.ts`; @nuxtjs/plausible added the entry itself up to 4.0.0.
       include: ['@better-auth/passkey/client', '@plausible-analytics/tracker', 'better-auth/client/plugins', 'better-auth/vue', 'qrcode', 'valibot'],
     },
-    plugins: [tailwindcss() as any],
+    plugins: [tailwindcss()],
     server: {
       proxy: {
         // API proxy for local development (NUXT_PUBLIC_API_PROXY=true)
