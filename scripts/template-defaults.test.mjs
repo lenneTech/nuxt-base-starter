@@ -33,3 +33,10 @@ test('the securityTxt example is off', () => {
 test('the securityTxt example shows a contact the route accepts', () => {
   assert.match(securityTxt, /^ {6}contact: '(mailto:|https:\/\/|tel:)[^\s']+',$/m);
 });
+
+// Without the switch, `nuxt dev` adds an install button whose hidden panel has `role="dialog"`, and
+// `getByRole('dialog')` matches it on every page. A project that installs `@nuxt/devtools` turns the
+// switch on, so the rule binds only the template.
+test('the DevTools and their install button are off', () => {
+  assert.match(config, /^ {2}devtools: \{\n {4}enabled: false,\n {2}\},$/m);
+});

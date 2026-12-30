@@ -134,6 +134,18 @@ export default defineNuxtConfig({
   },
 
   // ============================================================================
+  // Nuxt DevTools
+  // ============================================================================
+  // Off, because Nuxt 4.7 no longer ships them. Without `@nuxt/devtools` in the project,
+  // `nuxt dev` puts an install button on every page instead, and its hidden panel carries
+  // `role="dialog"`: `page.getByRole('dialog')` then finds a dialog the app does not have,
+  // and E2E tests against the dev server fail. A build never contains the button.
+  // To use the DevTools: `pnpm add -DE @nuxt/devtools` and set `enabled: true`.
+  devtools: {
+    enabled: false,
+  },
+
+  // ============================================================================
   // Experimental Features
   // ============================================================================
   experimental: {
